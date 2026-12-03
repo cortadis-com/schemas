@@ -758,7 +758,233 @@
             "title",
             "items"
           ]
+        },
+        {
+          "description": "A self-contained page. Clients show it in a sandboxed frame: scripts may run,\nbut they get no cookies, no parent page, and no network.",
+          "type": "object",
+          "properties": {
+            "block": {
+              "type": "string",
+              "const": "html"
+            },
+            "html": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "block",
+            "id",
+            "title",
+            "html"
+          ]
+        },
+        {
+          "description": "A Mermaid diagram. Clients render it with HTML labels disabled, inside a\nsandboxed frame.",
+          "type": "object",
+          "properties": {
+            "block": {
+              "type": "string",
+              "const": "mermaid"
+            },
+            "id": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "block",
+            "id",
+            "title",
+            "source"
+          ]
+        },
+        {
+          "description": "A Markdown document. Clients never render raw HTML in it.",
+          "type": "object",
+          "properties": {
+            "block": {
+              "type": "string",
+              "const": "doc"
+            },
+            "id": {
+              "type": "string"
+            },
+            "markdown": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "block",
+            "id",
+            "title",
+            "markdown"
+          ]
+        },
+        {
+          "description": "An SVG drawing. Clients show it in a frame with scripts disabled.",
+          "type": "object",
+          "properties": {
+            "block": {
+              "type": "string",
+              "const": "svg"
+            },
+            "id": {
+              "type": "string"
+            },
+            "svg": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "block",
+            "id",
+            "title",
+            "svg"
+          ]
+        },
+        {
+          "description": "A source file to read, not to run.",
+          "type": "object",
+          "properties": {
+            "block": {
+              "type": "string",
+              "const": "code"
+            },
+            "id": {
+              "type": "string"
+            },
+            "language": {
+              "description": "A short language name, such as `rust` or `tsx`.",
+              "type": "string"
+            },
+            "path": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "block",
+            "id",
+            "title",
+            "language",
+            "source"
+          ]
+        },
+        {
+          "description": "A Notion-style table: typed columns and rows of cells. Clients draw the cells\nthemselves, so a cell cannot carry markup.",
+          "type": "object",
+          "properties": {
+            "block": {
+              "type": "string",
+              "const": "table"
+            },
+            "columns": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Column"
+              }
+            },
+            "id": {
+              "type": "string"
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Row"
+              }
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "block",
+            "id",
+            "title",
+            "columns",
+            "rows"
+          ]
+        },
+        {
+          "description": "A Vega-Lite spec. Inline data only: a `url` anywhere in the spec is rejected,\nand clients render it in a sandboxed frame with no network.",
+          "type": "object",
+          "properties": {
+            "block": {
+              "type": "string",
+              "const": "vega"
+            },
+            "id": {
+              "type": "string"
+            },
+            "spec": true,
+            "title": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "block",
+            "id",
+            "title",
+            "spec"
+          ]
         }
+      ]
+    },
+    "Cell": {
+      "description": "One cell. `text` holds a text, number, url, date (`YYYY-MM-DD`), checkbox\n(`true` or `false`) or a single option id. `options` holds a multi-select.",
+      "type": "object",
+      "properties": {
+        "column": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "column"
       ]
     },
     "CheckState": {
@@ -777,6 +1003,72 @@
         },
         "label": {
           "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label"
+      ]
+    },
+    "Column": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ColumnKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "options": {
+          "description": "Options for `select`, `multi_select` and `status`. Empty for the other kinds.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ColumnOption"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ]
+    },
+    "ColumnKind": {
+      "type": "string",
+      "enum": [
+        "text",
+        "number",
+        "checkbox",
+        "url",
+        "date",
+        "select",
+        "multi_select",
+        "status"
+      ]
+    },
+    "ColumnOption": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "tone": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Tone"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -877,6 +1169,25 @@
         "state"
       ]
     },
+    "Row": {
+      "type": "object",
+      "properties": {
+        "cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Cell"
+          }
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "cells"
+      ]
+    },
     "Share": {
       "type": "object",
       "properties": {
@@ -948,6 +1259,21 @@
       "additionalProperties": false,
       "required": [
         "text"
+      ]
+    },
+    "Tone": {
+      "description": "Notion's property colors, mapped onto the app's palette by the client.",
+      "type": "string",
+      "enum": [
+        "gray",
+        "brown",
+        "orange",
+        "yellow",
+        "green",
+        "blue",
+        "purple",
+        "pink",
+        "red"
       ]
     }
   }
