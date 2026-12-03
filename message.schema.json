@@ -959,6 +959,41 @@
             "title",
             "spec"
           ]
+        },
+        {
+          "description": "An uploaded file. The bytes live in object storage; clients fetch them\nwith a signed URL from `GET /files/:id`, never from this block.",
+          "type": "object",
+          "properties": {
+            "block": {
+              "type": "string",
+              "const": "file"
+            },
+            "file": {
+              "description": "`file_` id of the stored object.",
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/$defs/UploadKind"
+            },
+            "media_type": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "block",
+            "id",
+            "file",
+            "name",
+            "media_type",
+            "kind"
+          ]
         }
       ]
     },
@@ -1274,6 +1309,16 @@
         "purple",
         "pink",
         "red"
+      ]
+    },
+    "UploadKind": {
+      "description": "What an upload is. Artifact sources are stored as files too, but they are\nnot this kind: they stay their own blocks.",
+      "type": "string",
+      "enum": [
+        "image",
+        "video",
+        "pdf",
+        "docx"
       ]
     }
   }
