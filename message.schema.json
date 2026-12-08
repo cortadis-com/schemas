@@ -1313,12 +1313,21 @@
     },
     "UploadKind": {
       "description": "What an upload is. Artifact sources are stored as files too, but they are\nnot this kind: they stay their own blocks.",
-      "type": "string",
-      "enum": [
-        "image",
-        "video",
-        "pdf",
-        "docx"
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "image",
+            "video",
+            "pdf",
+            "docx"
+          ]
+        },
+        {
+          "description": "A zip, tar or gzipped tar. Kept as uploaded; its listing is what agents read.",
+          "type": "string",
+          "const": "archive"
+        }
       ]
     }
   }
