@@ -261,6 +261,7 @@
       "type": "object"
     },
     "Block": {
+      "description": "A rich card, picked by `block`.\n\nReaders decode a `block` they don't know as [`Block::Unknown`], keeping its JSON, so\none new block kind never makes a whole message body unreadable; render the summary\nfor it. Writers can't send one: validation refuses it. The derive is `remote = \"Self\"`\nso the impls below can add that fallback and still report the known kinds' errors.",
       "discriminator": {
         "mapping": {
           "agenda": "#/$defs/BlockAgenda",
