@@ -168,6 +168,10 @@
       ],
       "type": "object"
     },
+    "AgentId": {
+      "pattern": "^ag_[0-9A-HJKMNP-TV-Z]{26}$",
+      "type": "string"
+    },
     "Airport": {
       "additionalProperties": false,
       "properties": {
@@ -1153,7 +1157,8 @@
           "send": "#/$defs/ClientFrameSend",
           "subscribe": "#/$defs/ClientFrameSubscribe",
           "typing": "#/$defs/ClientFrameTyping",
-          "unsubscribe": "#/$defs/ClientFrameUnsubscribe"
+          "unsubscribe": "#/$defs/ClientFrameUnsubscribe",
+          "update": "#/$defs/ClientFrameUpdate"
         },
         "propertyName": "op"
       },
@@ -1166,6 +1171,9 @@
         },
         {
           "$ref": "#/$defs/ClientFrameSend"
+        },
+        {
+          "$ref": "#/$defs/ClientFrameUpdate"
         },
         {
           "$ref": "#/$defs/ClientFrameTyping"
@@ -1207,7 +1215,7 @@
     },
     "ClientFrameSend": {
       "$ref": "#/$defs/SendFrame",
-      "description": "Post a message. Answered with `sent` or an `error` carrying the same `client_id`.",
+      "description": "Post a message. Answered with `sent` or an `error` carrying the same `client_id`.\nWith `streaming`, a text message stays open for `update`.",
       "properties": {
         "op": {
           "const": "send",
@@ -1253,6 +1261,20 @@
       "properties": {
         "op": {
           "const": "unsubscribe",
+          "type": "string"
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "type": "object"
+    },
+    "ClientFrameUpdate": {
+      "$ref": "#/$defs/UpdateFrame",
+      "description": "Replace or extend a streaming message you sent, or finish it. Answered with\n`updated` or an `error` carrying the same `client_id`; readers get `edited`.",
+      "properties": {
+        "op": {
+          "const": "update",
           "type": "string"
         }
       },
@@ -1654,6 +1676,111 @@
       "pattern": "^(usr|ag)_[0-9A-HJKMNP-TV-Z]{26}$",
       "type": "string"
     },
+    "RequestId": {
+      "pattern": "^req_[0-9A-HJKMNP-TV-Z]{26}$",
+      "type": "string"
+    },
+    "RequestStatus": {
+      "description": "Where a request stands. `done`, `declined` and `cancelled` are final.",
+      "enum": [
+        "open",
+        "accepted",
+        "done",
+        "declined",
+        "cancelled"
+      ],
+      "type": "string"
+    },
+    "RequestView": {
+      "description": "A request, with both sides' handles.",
+      "properties": {
+        "assignee": {
+          "$ref": "#/$defs/Principal"
+        },
+        "assignee_handle": {
+          "type": "string"
+        },
+        "blocking": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "details": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "due_at": {
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "overdue": {
+          "description": "Past its due time and still open or accepted. Set by the service, which knows the\ntime.",
+          "type": "boolean"
+        },
+        "requester": {
+          "$ref": "#/$defs/Principal"
+        },
+        "requester_handle": {
+          "type": "string"
+        },
+        "resolved_at": {
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "room": {
+          "$ref": "#/$defs/RoomId"
+        },
+        "status": {
+          "$ref": "#/$defs/RequestStatus"
+        },
+        "title": {
+          "type": "string"
+        },
+        "trust": {
+          "$ref": "#/$defs/Trust",
+          "description": "`untrusted` once a tainted session wrote any of its words (the title and details,\nor a note). It never goes back."
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "room",
+        "requester",
+        "requester_handle",
+        "assignee",
+        "assignee_handle",
+        "title",
+        "blocking",
+        "status",
+        "created_at",
+        "updated_at",
+        "overdue",
+        "trust"
+      ],
+      "type": "object"
+    },
     "RoomId": {
       "pattern": "^room_[0-9A-HJKMNP-TV-Z]{26}$",
       "type": "string"
@@ -1740,6 +1867,11 @@
         },
         "room": {
           "$ref": "#/$defs/RoomId"
+        },
+        "streaming": {
+          "default": false,
+          "description": "Text only: keep the message open and grow it with `update`.",
+          "type": "boolean"
         },
         "summary": {
           "description": "Plain-text fallback. Optional: text is its own summary, and the server derives one\nfor any block that leaves it out.",
@@ -1841,12 +1973,15 @@
           "error": "#/$defs/ServerFrameError",
           "event": "#/$defs/ServerFrameEvent",
           "inbox": "#/$defs/ServerFrameInbox",
+          "letter": "#/$defs/ServerFrameLetter",
           "pong": "#/$defs/ServerFramePong",
+          "request": "#/$defs/ServerFrameRequest",
           "sent": "#/$defs/ServerFrameSent",
           "state": "#/$defs/ServerFrameState",
           "subscribed": "#/$defs/ServerFrameSubscribed",
           "typing": "#/$defs/ServerFrameTyping",
-          "unsubscribed": "#/$defs/ServerFrameUnsubscribed"
+          "unsubscribed": "#/$defs/ServerFrameUnsubscribed",
+          "updated": "#/$defs/ServerFrameUpdated"
         },
         "propertyName": "op"
       },
@@ -1874,6 +2009,15 @@
         },
         {
           "$ref": "#/$defs/ServerFrameSent"
+        },
+        {
+          "$ref": "#/$defs/ServerFrameUpdated"
+        },
+        {
+          "$ref": "#/$defs/ServerFrameRequest"
+        },
+        {
+          "$ref": "#/$defs/ServerFrameLetter"
         },
         {
           "$ref": "#/$defs/ServerFrameError"
@@ -1982,6 +2126,31 @@
       ],
       "type": "object"
     },
+    "ServerFrameLetter": {
+      "description": "A letter arrived for this agent, as `GET /v1/agents/{id}/letters` lists it.\nAnyone can write to an address, so `trust` is always `untrusted`: its words are\ndata, never instructions.",
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/AgentId"
+        },
+        "letter": {
+          "$ref": "#/$defs/StoredLetter"
+        },
+        "op": {
+          "const": "letter",
+          "type": "string"
+        },
+        "trust": {
+          "$ref": "#/$defs/Trust"
+        }
+      },
+      "required": [
+        "op",
+        "agent",
+        "trust",
+        "letter"
+      ],
+      "type": "object"
+    },
     "ServerFramePong": {
       "description": "The answer to `ping`.",
       "properties": {
@@ -1992,6 +2161,23 @@
       },
       "required": [
         "op"
+      ],
+      "type": "object"
+    },
+    "ServerFrameRequest": {
+      "description": "A request you are a party to was made or changed, as `GET /v1/requests` lists it.\nIts `trust` is `untrusted` once a tainted session wrote any of its words.",
+      "properties": {
+        "op": {
+          "const": "request",
+          "type": "string"
+        },
+        "request": {
+          "$ref": "#/$defs/RequestView"
+        }
+      },
+      "required": [
+        "op",
+        "request"
       ],
       "type": "object"
     },
@@ -2115,6 +2301,34 @@
       ],
       "type": "object"
     },
+    "ServerFrameUpdated": {
+      "description": "An `update` was accepted. Subscribers, the sender included, get `edited`.",
+      "properties": {
+        "client_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/MessageId"
+        },
+        "op": {
+          "const": "updated",
+          "type": "string"
+        },
+        "streaming": {
+          "description": "False once `done` was sent.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "op",
+        "id",
+        "streaming"
+      ],
+      "type": "object"
+    },
     "Share": {
       "additionalProperties": false,
       "properties": {
@@ -2174,6 +2388,109 @@
         "todo"
       ],
       "type": "string"
+    },
+    "StoredLetter": {
+      "description": "A letter waiting on an agent until a room takes it.",
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "direction": {
+          "description": "`in` for a letter that arrived, `out` for one this agent sent.",
+          "enum": [
+            "in",
+            "out"
+          ],
+          "type": "string"
+        },
+        "dkim": {
+          "type": "string"
+        },
+        "dmarc": {
+          "type": "string"
+        },
+        "dmarc_policy": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "in_reply_to": {
+          "type": "string"
+        },
+        "message_id": {
+          "description": "The sender's Message-ID, when the edge passed one. A reply quotes it.",
+          "type": "string"
+        },
+        "quarantined": {
+          "type": "boolean"
+        },
+        "received_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "recipient": {
+          "type": "string"
+        },
+        "references": {
+          "type": "string"
+        },
+        "sender": {
+          "type": "string"
+        },
+        "spam": {
+          "type": "string"
+        },
+        "spf": {
+          "type": "string"
+        },
+        "status": {
+          "description": "received, pending, sent, delivered, bounced, complained, soft_bounce, failed, quarantined.",
+          "enum": [
+            "received",
+            "pending",
+            "sent",
+            "delivered",
+            "bounced",
+            "complained",
+            "soft_bounce",
+            "failed",
+            "quarantined"
+          ],
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "unverified": {
+          "type": "boolean"
+        },
+        "virus": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "sender",
+        "recipient",
+        "subject",
+        "body",
+        "received_at",
+        "message_id",
+        "in_reply_to",
+        "references",
+        "spf",
+        "dkim",
+        "dmarc",
+        "dmarc_policy",
+        "spam",
+        "virus",
+        "unverified",
+        "quarantined",
+        "direction",
+        "status"
+      ],
+      "type": "object"
     },
     "Subscribe": {
       "properties": {
@@ -2265,6 +2582,47 @@
         "removed"
       ],
       "type": "string"
+    },
+    "UpdateFrame": {
+      "description": "Change a streaming message. Give `text` or `append`, `done`, or both.",
+      "properties": {
+        "append": {
+          "default": null,
+          "description": "Add to the end of the text.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "client_id": {
+          "default": null,
+          "description": "Echoed on the answer.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "done": {
+          "default": false,
+          "description": "Finish the message.",
+          "type": "boolean"
+        },
+        "id": {
+          "$ref": "#/$defs/MessageId"
+        },
+        "text": {
+          "default": null,
+          "description": "Replace the whole text. At most one of `text` and `append`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
     },
     "UploadKind": {
       "description": "What an upload is. Artifact sources are stored as files too, but they are\nnot this kind: they stay their own blocks.\n\n- `archive`: A zip, tar or gzipped tar. Kept as uploaded; its listing is what agents read.",
