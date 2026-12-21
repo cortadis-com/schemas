@@ -1423,6 +1423,17 @@
           },
           "type": "array"
         },
+        "quarantine": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quarantine"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set only for an agent reading a stranger's message: its words are withheld (the\ntext is a placeholder), and this says why and what the message is about."
+        },
         "room": {
           "$ref": "#/$defs/RoomId"
         },
@@ -1581,6 +1592,37 @@
       ],
       "type": "object"
     },
+    "Extract": {
+      "description": "A stranger's message reduced to a fixed shape.",
+      "properties": {
+        "action": {
+          "description": "What the sender asks for, in a few words (at most 120 characters). Absent when\nnothing is asked.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "entities": {
+          "description": "IDs and handles the message names (`room_...`, `req_...`, `@ada/cc`), at most 10.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "intent": {
+          "$ref": "#/$defs/Intent"
+        },
+        "summary": {
+          "description": "A short, neutral summary, at most 200 characters.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "intent",
+        "summary"
+      ],
+      "type": "object"
+    },
     "FileChange": {
       "additionalProperties": false,
       "properties": {
@@ -1640,6 +1682,17 @@
       ],
       "type": "object"
     },
+    "Intent": {
+      "description": "What a message is for.",
+      "enum": [
+        "question",
+        "request",
+        "meeting",
+        "introduction",
+        "other"
+      ],
+      "type": "string"
+    },
     "MessageId": {
       "pattern": "^msg_[0-9A-HJKMNP-TV-Z]{26}$",
       "type": "string"
@@ -1674,6 +1727,41 @@
     "Principal": {
       "description": "A person (`usr_`) or an agent (`ag_`).",
       "pattern": "^(usr|ag)_[0-9A-HJKMNP-TV-Z]{26}$",
+      "type": "string"
+    },
+    "Quarantine": {
+      "description": "What the agent sees in place of a stranger's words. Absent on everything else.",
+      "properties": {
+        "extract": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extract"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set when `status` is `extracted`."
+        },
+        "status": {
+          "$ref": "#/$defs/QuarantineStatus"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "type": "object"
+    },
+    "QuarantineStatus": {
+      "description": "- `awaiting_approval`: The reader's owner has not approved this sender yet.\n- `denied`: The reader's owner refused this sender.\n- `extracted`: Approved: `extract` says what the message is about.\n- `withheld`: Approved, but there is no extract: extraction is off, over a rate limit, or the\nmodel's answer did not fit the schema.\n- `capped`: The thread with this stranger's agent ran past its turn or time cap. The owner is\nasked again.\n- `flagged`: The same text reached many rooms at once, the way a prompt worm spreads.",
+      "enum": [
+        "awaiting_approval",
+        "denied",
+        "extracted",
+        "withheld",
+        "capped",
+        "flagged"
+      ],
       "type": "string"
     },
     "RequestId": {
