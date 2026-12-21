@@ -568,6 +568,40 @@
         "description": "A tool name, or `room:<id>` for one room.",
         "type": "string"
       },
+      "AgentSelf": {
+        "description": "The calling agent, as its own token sees it.",
+        "properties": {
+          "handle": {
+            "description": "`@ada/cc`.",
+            "type": "string"
+          },
+          "id": {
+            "$ref": "#/components/schemas/AgentId"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/PersonId"
+          },
+          "owner_handle": {
+            "description": "`@ada`.",
+            "type": "string"
+          },
+          "scopes": {
+            "description": "The scopes this token was minted with: tool names and `room:<id>` entries. Empty\nadds no restriction.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "handle",
+          "owner",
+          "owner_handle",
+          "scopes"
+        ],
+        "type": "object"
+      },
       "AgentTokenView": {
         "description": "A token as listed: never the secret.",
         "properties": {
@@ -1171,6 +1205,7 @@
         "type": "object"
       },
       "Block": {
+        "description": "A rich card, picked by `block`.\n\nReaders decode a `block` they don't know as [`Block::Unknown`], keeping its JSON, so\none new block kind never makes a whole message body unreadable; render the summary\nfor it. Writers can't send one: validation refuses it. The derive is `remote = \"Self\"`\nso the impls below can add that fallback and still report the known kinds' errors.",
         "discriminator": {
           "mapping": {
             "agenda": "#/components/schemas/BlockAgenda",
@@ -4354,6 +4389,23 @@
         ],
         "description": "`Envelope::state`: an approval's decision, or what votes, picks and checks did.\nSchema only: the server sends it as plain JSON."
       },
+      "MessageUpdated": {
+        "description": "`202`: the edit is in the log; readers get it as an `edited` frame.",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/MessageId"
+          },
+          "streaming": {
+            "description": "False once `done` was sent.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "streaming"
+        ],
+        "type": "object"
+      },
       "NewDomain": {
         "additionalProperties": false,
         "properties": {
@@ -5307,6 +5359,70 @@
         ],
         "type": "object"
       },
+      "RotateToken": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_in_days": {
+            "description": "A fixed end for the new token, 1 to 365 days out.",
+            "format": "uint32",
+            "maximum": 365,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "grace_seconds": {
+            "description": "How long the old token keeps working next to the new one, 0 to 2592000 (30\ndays). Absent keeps it live until you revoke it.",
+            "format": "uint32",
+            "maximum": 2592000,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "RotatedToken": {
+        "description": "The successor, shown once, and when the token it replaces stops.",
+        "properties": {
+          "expires_at": {
+            "description": "The fixed end asked for, if any.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "$ref": "#/components/schemas/TokenId"
+          },
+          "replaces": {
+            "$ref": "#/components/schemas/TokenId",
+            "description": "The token this one replaces."
+          },
+          "replaces_expires_at": {
+            "description": "When the replaced token stops. Absent: it works until it is revoked.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "token": {
+            "description": "`cta_...`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "token",
+          "replaces"
+        ],
+        "type": "object"
+      },
       "RouteView": {
         "description": "One address on an org domain and where it goes.",
         "properties": {
@@ -6156,6 +6272,32 @@
         },
         "type": "object"
       },
+      "UpdateMessage": {
+        "additionalProperties": false,
+        "description": "`PATCH /messages/:id`: grow a streaming message the caller sent.",
+        "properties": {
+          "append": {
+            "description": "Add to the end of the text.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "done": {
+            "default": false,
+            "description": "Finish the message. Finishing a finished message again is a no-op.",
+            "type": "boolean"
+          },
+          "text": {
+            "description": "Replace the whole text. At most one of `text` and `append`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "UpdateOrg": {
         "additionalProperties": false,
         "properties": {
@@ -6790,6 +6932,37 @@
           }
         ],
         "summary": "Create agent",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/v1/agents/me": {
+      "get": {
+        "operationId": "getAgentSelf",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSelf"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`GET /v1/agents/me`: who an agent token belongs to, and what it may do. Agent tokens\nonly; a person uses `GET /v1/me`.",
         "tags": [
           "agents"
         ]
@@ -8354,6 +8527,83 @@
           }
         ],
         "summary": "Revoke token",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/v1/agents/{id}/tokens/{token_id}/rotate": {
+      "post": {
+        "operationId": "rotateToken",
+        "parameters": [
+          {
+            "description": "The agent.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AgentId"
+            }
+          },
+          {
+            "description": "The token to replace.",
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/TokenId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotateToken"
+              }
+            }
+          },
+          "description": "Optional."
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RotatedToken"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "tokens:mint"
+            ]
+          }
+        ],
+        "summary": "`POST /agents/:id/tokens/:token_id/rotate`: a new token with the old one's label and\nscopes, while the old one keeps working, so a deploy can switch without downtime. The\nold one stops after `grace_seconds`, or when it is revoked.",
         "tags": [
           "tokens"
         ]
@@ -10073,6 +10323,74 @@
           }
         },
         "summary": "`GET /mentions?limit=`: recent messages that mention the caller, across the rooms\nthey are in, newest first: `{ \"mentions\": [{ \"room_name\", \"message\" }] }`.",
+        "tags": [
+          "messages"
+        ]
+      }
+    },
+    "/v1/messages/{id}": {
+      "patch": {
+        "operationId": "updateMessage",
+        "parameters": [
+          {
+            "description": "The streaming message.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MessageId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageUpdated"
+                }
+              }
+            },
+            "description": "Accepted."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "messages:write"
+            ]
+          }
+        ],
+        "summary": "Replace or extend a streaming message (`POST /rooms/{id}/messages?streaming=true`),\nor finish it with `done`. Sender only. Give `text` or `append`, `done`, or both.",
         "tags": [
           "messages"
         ]
@@ -12045,6 +12363,15 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "description": "Text only: start a streaming message, then grow it with\n`PATCH /v1/messages/{id}` and finish it with `done`. Readers see each change as an\n`edited` socket frame.",
+            "in": "query",
+            "name": "streaming",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],

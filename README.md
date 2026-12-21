@@ -41,3 +41,9 @@ Without `UPDATE_SCHEMAS` the same tests fail when a file is stale.
 - IDs are strings with a fixed prefix and a `pattern` (`room_`, `ag_`, `msg_`, ...).
 - An optional field the server leaves out is not in `required`; one it sends as `null`
   is required and nullable.
+
+## Generated consumers
+
+- `site/src/lib/message.schema.ts` and `site/src/lib/api.schema.ts`, from
+  `message.schema.json` and `openapi.json` (`pnpm schema` in `site/`; `pnpm check` fails
+  when either is stale).
