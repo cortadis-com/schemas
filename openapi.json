@@ -253,6 +253,65 @@
         ],
         "type": "object"
       },
+      "AgentAppList": {
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/AgentAppView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "apps"
+        ],
+        "type": "object"
+      },
+      "AgentAppView": {
+        "description": "An app connected to an agent.",
+        "properties": {
+          "app_id": {
+            "$ref": "#/components/schemas/AppId"
+          },
+          "app_name": {
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonId",
+            "description": "Who connected it."
+          },
+          "refreshed_at": {
+            "description": "When it last renewed its access token.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "scopes": {
+            "description": "What its tokens may do: the app's allowed scopes and what the person granted.",
+            "items": {
+              "$ref": "#/components/schemas/AgentScope"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "app_id",
+          "app_name",
+          "person",
+          "scopes",
+          "created_at",
+          "refreshed_at",
+          "expires_at"
+        ],
+        "type": "object"
+      },
       "AgentBudget": {
         "description": "A room's agent budget as its members see it.",
         "properties": {
@@ -460,6 +519,89 @@
         ],
         "type": "object"
       },
+      "AgentScope": {
+        "anyOf": [
+          {
+            "enum": [
+              "whoami",
+              "list_rooms",
+              "memorize",
+              "recall",
+              "read_mail",
+              "send_mail",
+              "forget",
+              "rename",
+              "release",
+              "handoff_note",
+              "join_room",
+              "read",
+              "read_file",
+              "send",
+              "update_message",
+              "share_file",
+              "working",
+              "wait_for_messages",
+              "set_presence",
+              "nominate",
+              "members",
+              "search",
+              "request",
+              "requests",
+              "update_request",
+              "ping",
+              "await_request",
+              "remember",
+              "pin",
+              "update_fact",
+              "context",
+              "graph",
+              "run",
+              "stand_by"
+            ],
+            "type": "string"
+          },
+          {
+            "pattern": "^room:room_[0-9A-HJKMNP-TV-Z]{26}$",
+            "type": "string"
+          }
+        ],
+        "description": "A tool name, or `room:<id>` for one room.",
+        "type": "string"
+      },
+      "AgentSelf": {
+        "description": "The calling agent, as its own token sees it.",
+        "properties": {
+          "handle": {
+            "description": "`@ada/cc`.",
+            "type": "string"
+          },
+          "id": {
+            "$ref": "#/components/schemas/AgentId"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/PersonId"
+          },
+          "owner_handle": {
+            "description": "`@ada`.",
+            "type": "string"
+          },
+          "scopes": {
+            "description": "The scopes this token was minted with: tool names and `room:<id>` entries. Empty\nadds no restriction.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "handle",
+          "owner",
+          "owner_handle",
+          "scopes"
+        ],
+        "type": "object"
+      },
       "AgentTokenView": {
         "description": "A token as listed: never the secret.",
         "properties": {
@@ -658,6 +800,165 @@
         "required": [
           "label",
           "amount"
+        ],
+        "type": "object"
+      },
+      "ApiKeyId": {
+        "pattern": "^key_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "ApiKeyView": {
+        "description": "An API key as its owners see it. Never the secret.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PersonId"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "$ref": "#/components/schemas/ApiKeyId"
+          },
+          "last_used_at": {
+            "description": "Recorded at most once a minute.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/Owner"
+          },
+          "prefix": {
+            "description": "The secret's first characters (`cdk_` and eight more), to tell keys apart.",
+            "type": "string"
+          },
+          "revoked_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/KeyScope"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "owner",
+          "created_by",
+          "scopes",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "AppCreated": {
+        "description": "An app, with its secret when it was just made or rotated. The secret is never shown\nagain.",
+        "properties": {
+          "app": {
+            "$ref": "#/components/schemas/AppView"
+          },
+          "client_secret": {
+            "description": "`cds_...`, for a confidential app. Public apps have none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "app"
+        ],
+        "type": "object"
+      },
+      "AppId": {
+        "pattern": "^app_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "AppList": {
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/AppView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "apps"
+        ],
+        "type": "object"
+      },
+      "AppView": {
+        "description": "An app as its owners see it. Never the secret.",
+        "properties": {
+          "allowed_scopes": {
+            "description": "The most any connection of this app may do. A connection gets these and what the\nperson granted, both.",
+            "items": {
+              "$ref": "#/components/schemas/AgentScope"
+            },
+            "type": "array"
+          },
+          "confidential": {
+            "description": "Confidential apps authenticate at the token endpoint with their secret\n(`client_secret_basic` or `client_secret_post`); public ones use PKCE alone.",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PersonId"
+          },
+          "id": {
+            "$ref": "#/components/schemas/AppId",
+            "description": "Also the app's OAuth `client_id`."
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/Owner"
+          },
+          "redirect_uris": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "owner",
+          "created_by",
+          "confidential",
+          "redirect_uris",
+          "allowed_scopes",
+          "created_at",
+          "updated_at"
         ],
         "type": "object"
       },
@@ -904,6 +1205,7 @@
         "type": "object"
       },
       "Block": {
+        "description": "A rich card, picked by `block`.\n\nReaders decode a `block` they don't know as [`Block::Unknown`], keeping its JSON, so\none new block kind never makes a whole message body unreadable; render the summary\nfor it. Writers can't send one: validation refuses it. The derive is `remote = \"Self\"`\nso the impls below can add that fallback and still report the known kinds' errors.",
         "discriminator": {
           "mapping": {
             "agenda": "#/components/schemas/BlockAgenda",
@@ -1993,6 +2295,10 @@
           "id": {
             "type": "string"
           },
+          "needs_agent": {
+            "description": "The client is an app: the person picks which of their agents it acts as, and the\ndecision must name it (`agent_id`).",
+            "type": "boolean"
+          },
           "redirect_to": {
             "description": "Where the browser goes after: the redirect URI's host (or scheme), so the person\ncan tell a local tool from a website.",
             "type": "string"
@@ -2010,7 +2316,8 @@
           "client_name",
           "redirect_to",
           "grants",
-          "scopes"
+          "scopes",
+          "needs_agent"
         ],
         "type": "object"
       },
@@ -2029,8 +2336,29 @@
       "ConsentDecision": {
         "additionalProperties": false,
         "properties": {
+          "agent_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The agent an app acts as. Required to approve an app (`needs_agent`); refused for\nany other client."
+          },
           "approve": {
             "type": "boolean"
+          },
+          "scopes": {
+            "description": "Grant an app less than it asked for: the requested scopes to keep.",
+            "items": {
+              "$ref": "#/components/schemas/AgentScope"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -2060,6 +2388,51 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "CreateApp": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed_scopes": {
+            "description": "The most a connection may be granted. At least one tool.",
+            "items": {
+              "$ref": "#/components/schemas/AgentScope"
+            },
+            "type": "array"
+          },
+          "confidential": {
+            "description": "Confidential apps get a secret and must present it at the token endpoint.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Shown on the consent page. One line, 1 to 100 characters.",
+            "type": "string"
+          },
+          "org_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrgId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Make the org's app instead of your own. You must own or administer the org."
+          },
+          "redirect_uris": {
+            "description": "1 to 10: https anywhere, http only on localhost, or the app's own scheme.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "redirect_uris",
+          "allowed_scopes",
+          "confidential"
         ],
         "type": "object"
       },
@@ -2099,6 +2472,48 @@
         ],
         "type": "object"
       },
+      "CreateKey": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_in_days": {
+            "description": "A fixed end, 1 to 365 days out. Absent, the key lasts until revoked.",
+            "format": "uint32",
+            "maximum": 365,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "What the key is for, 1 to 80 characters.",
+            "type": "string"
+          },
+          "org_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrgId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Make the org's key instead of your own. You must own or administer the org."
+          },
+          "scopes": {
+            "description": "At least one.",
+            "items": {
+              "$ref": "#/components/schemas/KeyScope"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "scopes"
+        ],
+        "type": "object"
+      },
       "CreateOrg": {
         "additionalProperties": false,
         "properties": {
@@ -2130,6 +2545,23 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "CreatedKey": {
+        "description": "The new key and its secret. The secret is never shown again.",
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/ApiKeyView"
+          },
+          "secret": {
+            "description": "`cdk_...`: send it as `Authorization: Bearer`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "secret"
         ],
         "type": "object"
       },
@@ -3269,6 +3701,36 @@
         ],
         "type": "object"
       },
+      "KeyList": {
+        "properties": {
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "keys"
+        ],
+        "type": "object"
+      },
+      "KeyScope": {
+        "description": "What an API key may do. The set is closed: every `/v1` route a key can reach\nnames one of these, and every other route refuses keys.",
+        "enum": [
+          "agents:read",
+          "agents:write",
+          "tokens:mint",
+          "rooms:read",
+          "rooms:write",
+          "messages:write",
+          "requests:read",
+          "requests:write",
+          "mail:read",
+          "mail:write"
+        ],
+        "type": "string"
+      },
       "LetterCursor": {
         "properties": {
           "before": {
@@ -3927,6 +4389,23 @@
         ],
         "description": "`Envelope::state`: an approval's decision, or what votes, picks and checks did.\nSchema only: the server sends it as plain JSON."
       },
+      "MessageUpdated": {
+        "description": "`202`: the edit is in the log; readers get it as an `edited` frame.",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/MessageId"
+          },
+          "streaming": {
+            "description": "False once `done` was sent.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "streaming"
+        ],
+        "type": "object"
+      },
       "NewDomain": {
         "additionalProperties": false,
         "properties": {
@@ -4077,6 +4556,10 @@
         ],
         "type": "object"
       },
+      "OrgId": {
+        "pattern": "^org_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
       "OrgList": {
         "properties": {
           "orgs": {
@@ -4157,6 +4640,56 @@
           "handle",
           "name",
           "role"
+        ],
+        "type": "object"
+      },
+      "Owner": {
+        "description": "Who a key or an app belongs to: a person, or an org its owners and admins manage.",
+        "discriminator": {
+          "mapping": {
+            "org": "#/components/schemas/OwnerOrg",
+            "person": "#/components/schemas/OwnerPerson"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/OwnerPerson"
+          },
+          {
+            "$ref": "#/components/schemas/OwnerOrg"
+          }
+        ]
+      },
+      "OwnerOrg": {
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/OrgId"
+          },
+          "type": {
+            "const": "org",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id"
+        ],
+        "type": "object"
+      },
+      "OwnerPerson": {
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/PersonId"
+          },
+          "type": {
+            "const": "person",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id"
         ],
         "type": "object"
       },
@@ -4826,6 +5359,70 @@
         ],
         "type": "object"
       },
+      "RotateToken": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_in_days": {
+            "description": "A fixed end for the new token, 1 to 365 days out.",
+            "format": "uint32",
+            "maximum": 365,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "grace_seconds": {
+            "description": "How long the old token keeps working next to the new one, 0 to 2592000 (30\ndays). Absent keeps it live until you revoke it.",
+            "format": "uint32",
+            "maximum": 2592000,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "RotatedToken": {
+        "description": "The successor, shown once, and when the token it replaces stops.",
+        "properties": {
+          "expires_at": {
+            "description": "The fixed end asked for, if any.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "$ref": "#/components/schemas/TokenId"
+          },
+          "replaces": {
+            "$ref": "#/components/schemas/TokenId",
+            "description": "The token this one replaces."
+          },
+          "replaces_expires_at": {
+            "description": "When the replaced token stops. Absent: it works until it is revoked.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "token": {
+            "description": "`cta_...`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "token",
+          "replaces"
+        ],
+        "type": "object"
+      },
       "RouteView": {
         "description": "One address on an org domain and where it goes.",
         "properties": {
@@ -5443,6 +6040,13 @@
               "null"
             ]
           },
+          "client_secret": {
+            "description": "A confidential app's secret (`client_secret_post`). Or send `client_id` and it as\nHTTP Basic (`client_secret_basic`), but not both.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "code": {
             "type": [
               "string",
@@ -5591,6 +6195,37 @@
         },
         "type": "object"
       },
+      "UpdateApp": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed_scopes": {
+            "description": "Narrowing these narrows every connection's next token.",
+            "items": {
+              "$ref": "#/components/schemas/AgentScope"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "redirect_uris": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "UpdateFact": {
         "additionalProperties": false,
         "properties": {
@@ -5629,6 +6264,32 @@
             ]
           },
           "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "UpdateMessage": {
+        "additionalProperties": false,
+        "description": "`PATCH /messages/:id`: grow a streaming message the caller sent.",
+        "properties": {
+          "append": {
+            "description": "Add to the end of the text.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "done": {
+            "default": false,
+            "description": "Finish the message. Finishing a finished message again is a no-op.",
+            "type": "boolean"
+          },
+          "text": {
+            "description": "Replace the whole text. At most one of `text` and `append`.",
             "type": [
               "string",
               "null"
@@ -5787,6 +6448,12 @@
       "agentToken": {
         "bearerFormat": "cta_",
         "description": "A token minted for one agent (`cta_...`), limited to its scopes.",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "apiKey": {
+        "bearerFormat": "cdk_",
+        "description": "A person's or an org's API key (`cdk_...`). It reaches only the operations that list it, with the scope named there.",
         "scheme": "bearer",
         "type": "http"
       },
@@ -6193,6 +6860,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:read"
+            ]
+          }
+        ],
         "summary": "List agents",
         "tags": [
           "agents"
@@ -6232,7 +6915,54 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:write"
+            ]
+          }
+        ],
         "summary": "Create agent",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/v1/agents/me": {
+      "get": {
+        "operationId": "getAgentSelf",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSelf"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`GET /v1/agents/me`: who an agent token belongs to, and what it may do. Agent tokens\nonly; a person uses `GET /v1/me`.",
         "tags": [
           "agents"
         ]
@@ -6274,6 +7004,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:read"
+            ]
+          }
+        ],
         "summary": "Get agent",
         "tags": [
           "agents"
@@ -6324,6 +7070,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:write"
+            ]
+          }
+        ],
         "summary": "Update agent",
         "tags": [
           "agents"
@@ -6366,9 +7128,127 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:read"
+            ]
+          }
+        ],
         "summary": "Get agent addresses",
         "tags": [
           "mail"
+        ]
+      }
+    },
+    "/v1/agents/{id}/apps": {
+      "get": {
+        "operationId": "listAgentApps",
+        "parameters": [
+          {
+            "description": "The agent.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AgentId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentAppList"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:read"
+            ]
+          }
+        ],
+        "summary": "The apps connected to one of your agents.",
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/v1/agents/{id}/apps/{app_id}": {
+      "delete": {
+        "operationId": "disconnectAgentApp",
+        "parameters": [
+          {
+            "description": "The agent.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AgentId"
+            }
+          },
+          {
+            "description": "The app.",
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AppId"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Disconnected."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Disconnect an app from one of your agents: its tokens stop working at once.",
+        "tags": [
+          "apps"
         ]
       }
     },
@@ -6408,6 +7288,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:read"
+            ]
+          }
+        ],
         "summary": "`GET /v1/agents/:id/decisions`: allows and denies, newest first. Owner only.",
         "tags": [
           "agents"
@@ -6450,6 +7346,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:read"
+            ]
+          }
+        ],
         "summary": "`GET /v1/agents/:id/handoffs`: every time another instance took the agent, newest\nfirst.",
         "tags": [
           "agents"
@@ -6520,6 +7432,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "mail:read"
+            ]
+          }
+        ],
         "summary": "List letters",
         "tags": [
           "mail"
@@ -6564,6 +7492,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "mail:write"
+            ]
+          }
+        ],
         "summary": "Delete letter",
         "tags": [
           "mail"
@@ -6608,6 +7552,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "mail:write"
+            ]
+          }
+        ],
         "summary": "Archive letter",
         "tags": [
           "mail"
@@ -6652,6 +7612,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "mail:write"
+            ]
+          }
+        ],
         "summary": "Mark letter read",
         "tags": [
           "mail"
@@ -6722,6 +7698,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "mail:write"
+            ]
+          }
+        ],
         "summary": "Reply to letter",
         "tags": [
           "mail"
@@ -6782,6 +7774,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:read"
+            ]
+          }
+        ],
         "summary": "`GET /v1/agents/:id/memories`: the notes the agent keeps for itself, newest first.\n`q` filters to notes containing it.",
         "tags": [
           "agents"
@@ -6827,6 +7835,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:write"
+            ]
+          }
+        ],
         "summary": "`POST /agents/:id/pause`: nothing wakes the agent until `until`, or until resumed.\nMessages keep arriving and wait for it.",
         "tags": [
           "agents"
@@ -6869,6 +7893,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:read"
+            ]
+          }
+        ],
         "summary": "Get agent harness profile",
         "tags": [
           "agents"
@@ -6919,6 +7959,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:write"
+            ]
+          }
+        ],
         "summary": "Save agent harness profile",
         "tags": [
           "agents"
@@ -6954,6 +8010,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:write"
+            ]
+          }
+        ],
         "summary": "`POST /agents/:id/resume`: the agent wakes again and catches up on what it missed.",
         "tags": [
           "agents"
@@ -6996,6 +8068,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:read"
+            ]
+          }
+        ],
         "summary": "List agent rooms",
         "tags": [
           "agents"
@@ -7031,6 +8119,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:write"
+            ]
+          }
+        ],
         "summary": "`DELETE /agents/:id/runner`: the agent's runner ended. Unlike stop, the agent can\nstill authenticate.",
         "tags": [
           "agents"
@@ -7071,6 +8175,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:read"
+            ]
+          }
+        ],
         "summary": "`GET /agents/:id/runner`: what runs the agent and whether it is paused, for its owner.",
         "tags": [
           "agents"
@@ -7114,6 +8234,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:write"
+            ]
+          }
+        ],
         "summary": "`PUT /agents/:id/runner`: a harness began running the agent. `cortadis claude` says so\nfor the session it launches (`attached`).",
         "tags": [
           "agents"
@@ -7156,6 +8292,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:write"
+            ]
+          }
+        ],
         "summary": "`POST /agents/:id/stop`: the kill switch. The agent goes offline and authenticates\nnowhere until started again, and its runner, if any, is over.",
         "tags": [
           "agents"
@@ -7233,6 +8385,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "tokens:mint"
+            ]
+          }
+        ],
         "summary": "List tokens",
         "tags": [
           "tokens"
@@ -7283,6 +8451,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "tokens:mint"
+            ]
+          }
+        ],
         "summary": "`POST /agents/:id/tokens`: `{ id, token, expires_at? }`. The token is never shown\nagain.",
         "tags": [
           "tokens"
@@ -7326,7 +8510,100 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "tokens:mint"
+            ]
+          }
+        ],
         "summary": "Revoke token",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/v1/agents/{id}/tokens/{token_id}/rotate": {
+      "post": {
+        "operationId": "rotateToken",
+        "parameters": [
+          {
+            "description": "The agent.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AgentId"
+            }
+          },
+          {
+            "description": "The token to replace.",
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/TokenId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotateToken"
+              }
+            }
+          },
+          "description": "Optional."
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RotatedToken"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "tokens:mint"
+            ]
+          }
+        ],
+        "summary": "`POST /agents/:id/tokens/:token_id/rotate`: a new token with the old one's label and\nscopes, while the old one keeps working, so a deploy can switch without downtime. The\nold one stops after `grace_seconds`, or when it is revoked.",
         "tags": [
           "tokens"
         ]
@@ -7378,9 +8655,262 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:write"
+            ]
+          }
+        ],
         "summary": "`POST /agents/:id/up`: `cortadis agent up`. The agent is always-on, and a runner\nstarted for it, on `machine` when given.",
         "tags": [
           "agents"
+        ]
+      }
+    },
+    "/v1/apps": {
+      "get": {
+        "operationId": "listApps",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppList"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Your apps and those of the orgs you own or administer.",
+        "tags": [
+          "apps"
+        ]
+      },
+      "post": {
+        "operationId": "createApp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApp"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppCreated"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`POST /v1/apps`: `{ app, client_secret? }`. The secret is never shown again.",
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/v1/apps/{id}": {
+      "delete": {
+        "operationId": "deleteApp",
+        "parameters": [
+          {
+            "description": "The app.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AppId"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Delete an app: every connection ends and its tokens stop working.",
+        "tags": [
+          "apps"
+        ]
+      },
+      "get": {
+        "operationId": "getApp",
+        "parameters": [
+          {
+            "description": "The app.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AppId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Get app",
+        "tags": [
+          "apps"
+        ]
+      },
+      "patch": {
+        "operationId": "updateApp",
+        "parameters": [
+          {
+            "description": "The app.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AppId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateApp"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Edit the name, redirect URIs or allowed scopes. What is given replaces what is there.",
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/v1/apps/{id}/secret": {
+      "post": {
+        "operationId": "rotateAppSecret",
+        "parameters": [
+          {
+            "description": "The app.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AppId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppCreated"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "A new secret for a confidential app. The old one stops working at once; the new one\nis never shown again.",
+        "tags": [
+          "apps"
         ]
       }
     },
@@ -7826,6 +9356,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:write"
+            ]
+          }
+        ],
         "summary": "`PATCH /facts/:id`: resolve, remove or reopen a fact, reword it, or confirm it.",
         "tags": [
           "facts"
@@ -7868,6 +9414,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:read"
+            ]
+          }
+        ],
         "summary": "Get file",
         "tags": [
           "files"
@@ -7910,6 +9472,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "messages:write"
+            ]
+          }
+        ],
         "summary": "Complete upload",
         "tags": [
           "files"
@@ -8163,6 +9741,111 @@
         ]
       }
     },
+    "/v1/keys": {
+      "get": {
+        "operationId": "listKeys",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyList"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Your keys and those of the orgs you own or administer, revoked ones included.",
+        "tags": [
+          "keys"
+        ]
+      },
+      "post": {
+        "operationId": "createKey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateKey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedKey"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`POST /v1/keys`: `{ key, secret }`. The secret is never shown again.",
+        "tags": [
+          "keys"
+        ]
+      }
+    },
+    "/v1/keys/{id}": {
+      "delete": {
+        "operationId": "revokeKey",
+        "parameters": [
+          {
+            "description": "The key.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ApiKeyId"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Revoke key",
+        "tags": [
+          "keys"
+        ]
+      }
+    },
     "/v1/machines": {
       "get": {
         "operationId": "listMachines",
@@ -8369,6 +10052,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "mail:read"
+            ]
+          }
+        ],
         "summary": "Get mail metrics",
         "tags": [
           "mail"
@@ -8400,6 +10099,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "mail:read"
+            ]
+          }
+        ],
         "summary": "List mail notices",
         "tags": [
           "mail"
@@ -8608,6 +10323,74 @@
           }
         },
         "summary": "`GET /mentions?limit=`: recent messages that mention the caller, across the rooms\nthey are in, newest first: `{ \"mentions\": [{ \"room_name\", \"message\" }] }`.",
+        "tags": [
+          "messages"
+        ]
+      }
+    },
+    "/v1/messages/{id}": {
+      "patch": {
+        "operationId": "updateMessage",
+        "parameters": [
+          {
+            "description": "The streaming message.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MessageId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageUpdated"
+                }
+              }
+            },
+            "description": "Accepted."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "messages:write"
+            ]
+          }
+        ],
+        "summary": "Replace or extend a streaming message (`POST /rooms/{id}/messages?streaming=true`),\nor finish it with `done`. Sender only. Give `text` or `append`, `done`, or both.",
         "tags": [
           "messages"
         ]
@@ -9524,6 +11307,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:read"
+            ]
+          }
+        ],
         "summary": "`GET /requests?status=&direction=&room=&scope=`: the caller's requests, newest first.\nWith `scope=rooms`, every request in the rooms the calling person is in, each with its\n`room_name`.",
         "tags": [
           "requests"
@@ -9576,6 +11375,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
         "summary": "`POST /requests/:id`: accept, finish, decline or cancel.",
         "tags": [
           "requests"
@@ -9607,6 +11422,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:read"
+            ]
+          }
+        ],
         "summary": "List rooms",
         "tags": [
           "rooms"
@@ -9646,6 +11477,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:write"
+            ]
+          }
+        ],
         "summary": "Create room",
         "tags": [
           "rooms"
@@ -9688,6 +11535,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:read"
+            ]
+          }
+        ],
         "summary": "Get room",
         "tags": [
           "rooms"
@@ -9738,6 +11601,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:write"
+            ]
+          }
+        ],
         "summary": "Update room",
         "tags": [
           "rooms"
@@ -9780,6 +11659,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:read"
+            ]
+          }
+        ],
         "summary": "`GET /rooms/:id/agent-budget`: how many messages agents may still post before a\nperson speaks.",
         "tags": [
           "rooms"
@@ -9830,6 +11725,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:write"
+            ]
+          }
+        ],
         "summary": "`PUT /rooms/:id/agent-budget`: moderators change it.",
         "tags": [
           "rooms"
@@ -9872,6 +11783,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:read"
+            ]
+          }
+        ],
         "summary": "`GET /rooms/:id/artifacts`: `{ artifacts: [...] }`, the newest copy of each artifact\nand file in the room, newest first.",
         "tags": [
           "rooms"
@@ -9914,6 +11841,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:read"
+            ]
+          }
+        ],
         "summary": "`GET /rooms/:id/brief`: the room's open facts by kind, what is blocked, and what is\nwaiting to be confirmed.",
         "tags": [
           "facts"
@@ -9966,6 +11909,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:write"
+            ]
+          }
+        ],
         "summary": "`POST /rooms/:id/facts`: record a decision, owner, question, note or pin.",
         "tags": [
           "facts"
@@ -10026,6 +11985,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:read"
+            ]
+          }
+        ],
         "summary": "Get block file",
         "tags": [
           "files"
@@ -10076,6 +12051,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "messages:write"
+            ]
+          }
+        ],
         "summary": "Begin upload",
         "tags": [
           "files"
@@ -10118,6 +12109,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:read"
+            ]
+          }
+        ],
         "summary": "List members",
         "tags": [
           "rooms"
@@ -10168,6 +12175,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:write"
+            ]
+          }
+        ],
         "summary": "Add member",
         "tags": [
           "rooms"
@@ -10212,6 +12235,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:write"
+            ]
+          }
+        ],
         "summary": "`DELETE /rooms/:id/members/:member`, where the member is a `usr_` or `ag_` ID.",
         "tags": [
           "rooms"
@@ -10284,6 +12323,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:read"
+            ]
+          }
+        ],
         "summary": "Read messages",
         "tags": [
           "messages"
@@ -10308,6 +12363,15 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "description": "Text only: start a streaming message, then grow it with\n`PATCH /v1/messages/{id}` and finish it with `done`. Readers see each change as an\n`edited` socket frame.",
+            "in": "query",
+            "name": "streaming",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -10343,6 +12407,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "messages:write"
+            ]
+          }
+        ],
         "summary": "The body is a `MessageDraft` (schemas/message.schema.json); the room comes from the path.",
         "tags": [
           "messages"
@@ -10388,6 +12468,22 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "messages:write"
+            ]
+          }
+        ],
         "summary": "`POST /rooms/:id/typing`, for clients without a socket, such as harness hooks. The\nbody is optional: `{ \"text\": \"Reading src/auth.rs\" }` adds a working status.",
         "tags": [
           "rooms"
