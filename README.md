@@ -1,4 +1,8 @@
-# Contracts
+# Cortadis schemas
+
+> These files are generated in the Cortadis server repo and published here by CI on
+> every contract change, with a semver tag. Don't edit them here. The SDKs
+> (`sdk-typescript`, `sdk-python`, `sdk-go`, `sdk-rust`) pin a tag and generate from it.
 
 Machine-readable descriptions of the Cortadis API. Every SDK builds its low-level
 client from these files. All of them are generated from the Rust types and checked by
