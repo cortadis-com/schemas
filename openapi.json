@@ -1,6 +1,18 @@
 {
   "components": {
     "schemas": {
+      "AcceptInvite": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "type": "object"
+      },
       "Accepted": {
         "description": "`202`: the message is in the log; the read model catches up.",
         "properties": {
@@ -2658,6 +2670,19 @@
         ],
         "type": "object"
       },
+      "DeleteOrg": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "description": "The org handle, typed to confirm.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "type": "object"
+      },
       "DeviceAuthorization": {
         "properties": {
           "device_code": {
@@ -3769,6 +3794,70 @@
         ],
         "type": "object"
       },
+      "InviteCreated": {
+        "description": "An invite, with the token shown once.",
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "inviter": {
+            "type": "string"
+          },
+          "org_id": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "owner",
+              "admin",
+              "member"
+            ],
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "org_id",
+          "inviter",
+          "role",
+          "expires_at",
+          "token"
+        ],
+        "type": "object"
+      },
+      "InviteList": {
+        "properties": {
+          "invites": {
+            "items": {
+              "$ref": "#/components/schemas/OrgInvite"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "invites"
+        ],
+        "type": "object"
+      },
       "IssueToken": {
         "additionalProperties": false,
         "properties": {
@@ -4555,6 +4644,38 @@
         ],
         "type": "object"
       },
+      "NewInvite": {
+        "additionalProperties": false,
+        "description": "Name exactly one of `handle` and `email`.",
+        "properties": {
+          "email": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "handle": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "enum": [
+              "owner",
+              "admin",
+              "member"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "type": "object"
+      },
       "NewMachine": {
         "additionalProperties": false,
         "properties": {
@@ -4684,6 +4805,52 @@
       "OrgId": {
         "pattern": "^org_[0-9A-HJKMNP-TV-Z]{26}$",
         "type": "string"
+      },
+      "OrgInvite": {
+        "description": "A pending invite as listed to the org.",
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "inviter": {
+            "type": "string"
+          },
+          "org_id": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "owner",
+              "admin",
+              "member"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "org_id",
+          "inviter",
+          "role",
+          "expires_at"
+        ],
+        "type": "object"
       },
       "OrgList": {
         "properties": {
@@ -6536,6 +6703,18 @@
           "red"
         ],
         "type": "string"
+      },
+      "TransferOrg": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "type": "object"
       },
       "Trust": {
         "enum": [
@@ -10239,6 +10418,47 @@
         ]
       }
     },
+    "/v1/invites/accept": {
+      "post": {
+        "operationId": "acceptOrgInvite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgDetail"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Accept org invite",
+        "tags": [
+          "orgs"
+        ]
+      }
+    },
     "/v1/keys": {
       "get": {
         "operationId": "listKeys",
@@ -11188,6 +11408,49 @@
       }
     },
     "/v1/orgs/{id}": {
+      "delete": {
+        "operationId": "deleteOrg",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteOrg"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Delete org",
+        "tags": [
+          "orgs"
+        ]
+      },
       "get": {
         "operationId": "getOrg",
         "parameters": [
@@ -11595,7 +11858,278 @@
         ]
       }
     },
+    "/v1/orgs/{id}/invites": {
+      "get": {
+        "operationId": "listOrgInvites",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteList"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "List org invites",
+        "tags": [
+          "orgs"
+        ]
+      },
+      "post": {
+        "operationId": "createOrgInvite",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewInvite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteCreated"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Create org invite",
+        "tags": [
+          "orgs"
+        ]
+      }
+    },
+    "/v1/orgs/{id}/invites/{invite}": {
+      "delete": {
+        "operationId": "revokeOrgInvite",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The invite (`inv_...`).",
+            "in": "path",
+            "name": "invite",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Revoke org invite",
+        "tags": [
+          "orgs"
+        ]
+      }
+    },
+    "/v1/orgs/{id}/invites/{invite}/resend": {
+      "post": {
+        "operationId": "resendOrgInvite",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The invite (`inv_...`).",
+            "in": "path",
+            "name": "invite",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteCreated"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Resend org invite",
+        "tags": [
+          "orgs"
+        ]
+      }
+    },
+    "/v1/orgs/{id}/leave": {
+      "post": {
+        "operationId": "leaveOrg",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Left."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Leave org",
+        "tags": [
+          "orgs"
+        ]
+      }
+    },
     "/v1/orgs/{id}/members": {
+      "delete": {
+        "operationId": "removeOrgMember",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The member's handle.",
+            "in": "query",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgDetail"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Remove org member",
+        "tags": [
+          "orgs"
+        ]
+      },
       "post": {
         "operationId": "setOrgRole",
         "parameters": [
@@ -11642,6 +12176,58 @@
           }
         },
         "summary": "Set org role",
+        "tags": [
+          "orgs"
+        ]
+      }
+    },
+    "/v1/orgs/{id}/transfer": {
+      "post": {
+        "operationId": "transferOrg",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferOrg"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgDetail"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Transfer org",
         "tags": [
           "orgs"
         ]
