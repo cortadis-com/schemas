@@ -3,6 +3,10 @@
 Versions follow semver. A breaking change to the contract bumps the major version.
 Releases are published from `cortadis-com/cortadis` by its `schemas-publish` workflow.
 
+## v0.2.0 - 2026-12-22
+
+- Merge pull request #241 from cortadis-com/feat/protocol-schemas ([cortadis@7eaa46e](https://github.com/cortadis-com/cortadis/commit/7eaa46e9f207ce9aa0182a092d87c2fb383efcac))
+
 ## v0.1.0 - 2026-12-21
 
 - First release: `openapi.json`, `socket.schema.json` and `message.schema.json`, split
