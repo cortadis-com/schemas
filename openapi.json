@@ -3427,6 +3427,44 @@
         ],
         "type": "string"
       },
+      "FinishPasskeyAuthentication": {
+        "additionalProperties": false,
+        "properties": {
+          "challenge_id": {
+            "type": "string"
+          },
+          "credential": {
+            "description": "The browser's `PublicKeyCredential` from `navigator.credentials.get`."
+          }
+        },
+        "required": [
+          "challenge_id",
+          "credential"
+        ],
+        "type": "object"
+      },
+      "FinishPasskeyRegistration": {
+        "additionalProperties": false,
+        "properties": {
+          "challenge_id": {
+            "type": "string"
+          },
+          "credential": {
+            "description": "The browser's `PublicKeyCredential` from `navigator.credentials.create`."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "challenge_id",
+          "credential"
+        ],
+        "type": "object"
+      },
       "GrantView": {
         "description": "A connection as listed: which client signed in as the person, since when.",
         "properties": {
@@ -4780,6 +4818,72 @@
         ],
         "type": "object"
       },
+      "PasskeyCeremony": {
+        "description": "Options the browser needs to start a WebAuthn ceremony, plus the challenge id that\nfinish must send back.",
+        "properties": {
+          "challenge_id": {
+            "type": "string"
+          },
+          "options": {
+            "description": "`PublicKeyCredentialCreationOptions` or `PublicKeyCredentialRequestOptions`."
+          }
+        },
+        "required": [
+          "challenge_id",
+          "options"
+        ],
+        "type": "object"
+      },
+      "PasskeyList": {
+        "properties": {
+          "passkeys": {
+            "items": {
+              "$ref": "#/components/schemas/PasskeyView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "passkeys"
+        ],
+        "type": "object"
+      },
+      "PasskeyView": {
+        "description": "A passkey as settings list it. The credential itself stays on the server.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "last_used_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "transports": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "last_used_at",
+          "transports"
+        ],
+        "type": "object"
+      },
       "PauseBody": {
         "additionalProperties": false,
         "properties": {
@@ -5145,6 +5249,18 @@
           "grant_types",
           "response_types",
           "token_endpoint_auth_method"
+        ],
+        "type": "object"
+      },
+      "RenamePasskey": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -9389,6 +9505,91 @@
         ]
       }
     },
+    "/v1/auth/passkey": {
+      "post": {
+        "operationId": "beginPasskeySignIn",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyCeremony"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {}
+        ],
+        "summary": "`POST /auth/passkey`: start discoverable passkey authentication.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/passkey/finish": {
+      "post": {
+        "operationId": "finishPasskeySignIn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishPasskeyAuthentication"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedIn"
+                }
+              }
+            },
+            "description": "OK.",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {}
+        ],
+        "summary": "`POST /auth/passkey/finish`: verify the assertion and open a session.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/v1/auth/providers": {
       "get": {
         "operationId": "listSignInProviders",
@@ -11443,6 +11644,194 @@
         "summary": "Set org role",
         "tags": [
           "orgs"
+        ]
+      }
+    },
+    "/v1/passkeys": {
+      "get": {
+        "operationId": "listPasskeys",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyList"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`GET /passkeys`: the signed-in person's passkeys, newest first.",
+        "tags": [
+          "passkeys"
+        ]
+      }
+    },
+    "/v1/passkeys/begin": {
+      "post": {
+        "operationId": "beginPasskeyRegistration",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyCeremony"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`POST /passkeys/begin`: start registering a passkey.",
+        "tags": [
+          "passkeys"
+        ]
+      }
+    },
+    "/v1/passkeys/finish": {
+      "post": {
+        "operationId": "finishPasskeyRegistration",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishPasskeyRegistration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`POST /passkeys/finish`: store the credential the authenticator created.",
+        "tags": [
+          "passkeys"
+        ]
+      }
+    },
+    "/v1/passkeys/{id}": {
+      "delete": {
+        "operationId": "deletePasskey",
+        "parameters": [
+          {
+            "description": "The passkey (`pk_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`DELETE /passkeys/{id}`: remove a passkey, unless it is the only sign-in method.",
+        "tags": [
+          "passkeys"
+        ]
+      },
+      "patch": {
+        "operationId": "renamePasskey",
+        "parameters": [
+          {
+            "description": "The passkey (`pk_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenamePasskey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`PATCH /passkeys/{id}`: rename a passkey.",
+        "tags": [
+          "passkeys"
         ]
       }
     },
