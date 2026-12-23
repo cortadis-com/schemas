@@ -3,6 +3,10 @@
 Versions follow semver. A breaking change to the contract bumps the major version.
 Releases are published from `cortadis-com/cortadis` by its `schemas-publish` workflow.
 
+## v0.9.0 - 2026-12-23
+
+- Merge pull request #283 from cortadis-com/nfm/org-agents ([cortadis@d62c7e6](https://github.com/cortadis-com/cortadis/commit/d62c7e6b71dd40f68ed74da294ed9382e504cffb))
+
 ## v0.8.0 - 2026-12-23
 
 - Merge pull request #277 from cortadis-com/nfm/email-otp ([cortadis@2367a41](https://github.com/cortadis-com/cortadis/commit/2367a41feaaea88d21c7f20344c13bc9fced61d0))

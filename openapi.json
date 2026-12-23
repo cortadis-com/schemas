@@ -462,7 +462,7 @@
             "description": "The room it is on duty in, while its chat keeps calling stand_by."
           },
           "owner": {
-            "$ref": "#/components/schemas/PersonId"
+            "$ref": "#/components/schemas/Owner"
           },
           "released": {
             "description": "Its last chat released it and none has claimed it since. It keeps its name and\nhistory; any of its owner's chats can claim it.",
@@ -596,10 +596,11 @@
             "$ref": "#/components/schemas/AgentId"
           },
           "owner": {
-            "$ref": "#/components/schemas/PersonId"
+            "description": "A person (`usr_`) or an org (`org_`).",
+            "type": "string"
           },
           "owner_handle": {
-            "description": "`@ada`.",
+            "description": "`@ada` or `@acme`.",
             "type": "string"
           },
           "scopes": {
@@ -749,7 +750,7 @@
             "description": "The room it is on duty in, while its chat keeps calling stand_by."
           },
           "owner": {
-            "$ref": "#/components/schemas/PersonId"
+            "$ref": "#/components/schemas/Owner"
           },
           "released": {
             "description": "Its last chat released it and none has claimed it since. It keeps its name and\nhistory; any of its owner's chats can claim it.",
@@ -2401,6 +2402,17 @@
           "name": {
             "description": "The part after the owner's handle: `cc` in `@ada/cc`.",
             "type": "string"
+          },
+          "org_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrgId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Make the org's agent instead of your own. You must own or administer the org."
           }
         },
         "required": [
@@ -6793,6 +6805,13 @@
               "string",
               "null"
             ]
+          },
+          "name": {
+            "description": "Rename an org agent: `mail` in `@acme/mail`. Personal agents rename themselves.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -7589,6 +7608,55 @@
       }
     },
     "/v1/agents/{id}": {
+      "delete": {
+        "operationId": "deleteAgent",
+        "parameters": [
+          {
+            "description": "The agent.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AgentId"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:write"
+            ]
+          }
+        ],
+        "summary": "Delete agent",
+        "tags": [
+          "agents"
+        ]
+      },
       "get": {
         "operationId": "getAgent",
         "parameters": [
@@ -11653,6 +11721,48 @@
           }
         },
         "summary": "Update org",
+        "tags": [
+          "orgs"
+        ]
+      }
+    },
+    "/v1/orgs/{id}/agents": {
+      "get": {
+        "operationId": "listOrgAgents",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentList"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`GET /orgs/:id/agents`: the org's agents. Members may list them.",
         "tags": [
           "orgs"
         ]
