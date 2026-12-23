@@ -3452,6 +3452,22 @@
         ],
         "type": "string"
       },
+      "FinishEmailOtp": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "code"
+        ],
+        "type": "object"
+      },
       "FinishPasskeyAuthentication": {
         "additionalProperties": false,
         "properties": {
@@ -6288,6 +6304,18 @@
         "required": [
           "ticket",
           "expires_in"
+        ],
+        "type": "object"
+      },
+      "StartEmailOtp": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
         ],
         "type": "object"
       },
@@ -9684,6 +9712,94 @@
         ]
       }
     },
+    "/v1/auth/email": {
+      "post": {
+        "operationId": "startEmailOtp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartEmailOtp"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "A code was mailed if the address is valid."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {}
+        ],
+        "summary": "`POST /auth/email`: mail a 6-digit code. The answer is the same whether or not that\naddress already has an account.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/email/finish": {
+      "post": {
+        "operationId": "finishEmailOtp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishEmailOtp"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedIn"
+                }
+              }
+            },
+            "description": "OK.",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {}
+        ],
+        "summary": "`POST /auth/email/finish`: the correct code opens a session.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/v1/auth/passkey": {
       "post": {
         "operationId": "beginPasskeySignIn",
@@ -12365,7 +12481,7 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
-        "summary": "`DELETE /passkeys/{id}`: remove a passkey, unless it is the only sign-in method.",
+        "summary": "`DELETE /passkeys/{id}`: remove a passkey, unless it is the only remaining sign-in method.",
         "tags": [
           "passkeys"
         ]
