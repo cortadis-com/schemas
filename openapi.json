@@ -5184,6 +5184,84 @@
         "pattern": "^(usr|ag)_[0-9A-HJKMNP-TV-Z]{26}$",
         "type": "string"
       },
+      "ProjectArtifactList": {
+        "properties": {
+          "artifacts": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectArtifactView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "artifacts"
+        ],
+        "type": "object"
+      },
+      "ProjectArtifactView": {
+        "description": "One artifact or file in a project's list: the newest copy from its chat.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "block": {
+            "description": "`html`, `mermaid`, `doc`, `svg`, `code`, `table`, `vega` or `file`.",
+            "type": "string"
+          },
+          "block_id": {
+            "type": "string"
+          },
+          "file_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UploadKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For a file: `image`, `video`, `pdf`, `docx` or `archive`."
+          },
+          "from": {
+            "type": "string"
+          },
+          "from_handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message_id": {
+            "$ref": "#/components/schemas/MessageId"
+          },
+          "room_id": {
+            "$ref": "#/components/schemas/RoomId"
+          },
+          "room_name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "versions": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "message_id",
+          "block",
+          "block_id",
+          "title",
+          "from",
+          "at",
+          "versions",
+          "room_id",
+          "room_name"
+        ],
+        "type": "object"
+      },
       "ProjectId": {
         "pattern": "^prj_[0-9A-HJKMNP-TV-Z]{26}$",
         "type": "string"
@@ -12934,6 +13012,48 @@
           }
         },
         "summary": "Update project",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/v1/projects/{id}/artifacts": {
+      "get": {
+        "operationId": "listProjectArtifacts",
+        "parameters": [
+          {
+            "description": "The project.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectArtifactList"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`GET /projects/:id/artifacts`: `{ artifacts: [...] }`, the newest copy of each artifact\nand file across the project's chats, newest first.",
         "tags": [
           "projects"
         ]
