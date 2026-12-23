@@ -5356,6 +5356,81 @@
         ],
         "type": "object"
       },
+      "ProjectMemberList": {
+        "properties": {
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectMemberView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "members"
+        ],
+        "type": "object"
+      },
+      "ProjectMemberView": {
+        "description": "A person or org added to a project. The owner is not listed here.",
+        "properties": {
+          "added_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "added_by": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "id": {
+            "description": "A person (`usr_`) or an org (`org_`).",
+            "type": "string"
+          },
+          "kind": {
+            "description": "`person` or `org`.",
+            "enum": [
+              "person",
+              "org"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "description": "Always `member`.",
+            "enum": [
+              "member"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "handle",
+          "name",
+          "role",
+          "added_by",
+          "added_at"
+        ],
+        "type": "object"
+      },
+      "ProjectRoomList": {
+        "properties": {
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/RoomSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "rooms"
+        ],
+        "type": "object"
+      },
       "ProjectView": {
         "description": "A project as the gallery lists it.",
         "properties": {
@@ -13200,6 +13275,176 @@
           }
         },
         "summary": "`GET /projects/:id/artifacts`: `{ artifacts: [...] }`, the newest copy of each artifact\nand file across the project's chats, newest first.",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/v1/projects/{id}/members": {
+      "get": {
+        "operationId": "listProjectMembers",
+        "parameters": [
+          {
+            "description": "The project.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMemberList"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "List project members",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/v1/projects/{id}/members/{member}": {
+      "delete": {
+        "operationId": "removeProjectMember",
+        "parameters": [
+          {
+            "description": "The project.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          },
+          {
+            "description": "A `usr_` or `org_` ID.",
+            "in": "path",
+            "name": "member",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`DELETE /projects/:id/members/:member`, where the member is a `usr_` or `org_` ID.",
+        "tags": [
+          "projects"
+        ]
+      },
+      "put": {
+        "operationId": "addProjectMember",
+        "parameters": [
+          {
+            "description": "The project.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          },
+          {
+            "description": "A `usr_` or `org_` ID.",
+            "in": "path",
+            "name": "member",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The person or org is a member."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`PUT /projects/:id/members/:member`, where the member is a `usr_` or `org_` ID.",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/v1/projects/{id}/rooms": {
+      "get": {
+        "operationId": "listProjectRooms",
+        "parameters": [
+          {
+            "description": "The project.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRoomList"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "List project rooms",
         "tags": [
           "projects"
         ]
