@@ -1095,6 +1095,43 @@
         ],
         "type": "object"
       },
+      "AuditCursor": {
+        "properties": {
+          "before": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "before"
+        ],
+        "type": "object"
+      },
+      "AuditList": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/OrgAudit"
+            },
+            "type": "array"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditCursor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the next page starts; null on the last page."
+          }
+        },
+        "required": [
+          "events",
+          "next"
+        ],
+        "type": "object"
+      },
       "AuthorizationServer": {
         "description": "Authorization server metadata (RFC 8414).",
         "properties": {
@@ -4801,6 +4838,45 @@
         "required": [
           "error",
           "error_description"
+        ],
+        "type": "object"
+      },
+      "OrgAudit": {
+        "description": "One org change, written with the change and never updated.",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actor": {
+            "description": "The principal who made the change.",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "details": {
+            "description": "Extra fields for this action, such as the new role or domain kind.",
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "org_id": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "org_id",
+          "actor",
+          "action",
+          "target",
+          "details",
+          "at"
         ],
         "type": "object"
       },
@@ -11841,6 +11917,76 @@
           }
         },
         "summary": "`GET /orgs/:id/agents`: the org's agents. Members may list them.",
+        "tags": [
+          "orgs"
+        ]
+      }
+    },
+    "/v1/orgs/{id}/audit": {
+      "get": {
+        "operationId": "listOrgAudit",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "At most this many; 50 when left out.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The last id of the previous page.",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows with this action.",
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditList"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "List org audit",
         "tags": [
           "orgs"
         ]
