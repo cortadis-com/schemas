@@ -1250,7 +1250,7 @@
     "name": "request_activity"
   },
   {
-    "description": "Your requests: asked of you (incoming), by you (outgoing) or both, newest first, each with its status and an overdue flag. Filter by status and room.",
+    "description": "Your requests in rooms you are in: asked of you (incoming), by you (outgoing) or both, newest first, each with its status and an overdue flag, plus counts per status across every page. Find your open work with assignee me and status open,accepted. Filter by status, room, project, assignee and due (overdue, week); sort by created, updated or due; for the next page pass next_cursor as cursor.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
@@ -1268,8 +1268,44 @@
             "null"
           ]
         },
+        "assignee": {
+          "description": "Only work asked of `me`, of a member (`@ada/scout`), or `unassigned`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cursor": {
+          "description": "The `next_cursor` from the page before, with the same filters and sort.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "direction": {
           "description": "`incoming` (asked of you), `outgoing` (asked by you) or `all` (default).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "due": {
+          "description": "`overdue` (past due, still open or accepted) or `week` (due in the next 7 days).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "limit": {
+          "description": "1 to 200 per page; default 200.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "project": {
+          "description": "Only rooms in this project (`prj_...`) that you are in.",
           "type": [
             "string",
             "null"
@@ -1282,8 +1318,15 @@
             "null"
           ]
         },
+        "sort": {
+          "description": "`created` (newest first, default), `updated` (latest change first) or `due`\n(soonest first, undated last).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "status": {
-          "description": "Only this status: `open`, `accepted`, `done`, `declined` or `cancelled`.",
+          "description": "Only these statuses, comma separated: `open`, `accepted`, `done`, `declined`,\n`cancelled` (`open,accepted` for open work).",
           "type": [
             "string",
             "null"

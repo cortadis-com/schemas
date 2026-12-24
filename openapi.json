@@ -6196,12 +6196,53 @@
         ],
         "type": "object"
       },
+      "RequestCounts": {
+        "description": "How many requests are in each status, for a board's header.",
+        "properties": {
+          "accepted": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "cancelled": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "declined": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "done": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "open": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "open",
+          "accepted",
+          "done",
+          "declined",
+          "cancelled"
+        ],
+        "type": "object"
+      },
       "RequestDirection": {
         "description": "Schema only: `Filter::direction`.",
         "enum": [
           "incoming",
           "outgoing",
           "all"
+        ],
+        "type": "string"
+      },
+      "RequestDue": {
+        "description": "Schema only: `Filter::due`.",
+        "enum": [
+          "overdue",
+          "week"
         ],
         "type": "string"
       },
@@ -6394,11 +6435,8 @@
             "$ref": "#/components/schemas/RoomId"
           },
           "room_name": {
-            "description": "With `scope=rooms`: the request's room.",
-            "type": [
-              "string",
-              "null"
-            ]
+            "description": "The request's room.",
+            "type": "string"
           },
           "status": {
             "$ref": "#/components/schemas/RequestStatus"
@@ -6430,12 +6468,24 @@
           "overdue",
           "trust",
           "checklist",
-          "progress"
+          "progress",
+          "room_name"
         ],
         "type": "object"
       },
       "RequestList": {
         "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/RequestCounts",
+            "description": "How many requests the filters match in each status, across every page and\nwhatever `status` says."
+          },
+          "next_cursor": {
+            "description": "Pass as `cursor` for the next page; absent on the last one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "requests": {
             "items": {
               "$ref": "#/components/schemas/RequestItem"
@@ -6444,7 +6494,8 @@
           }
         },
         "required": [
-          "requests"
+          "requests",
+          "counts"
         ],
         "type": "object"
       },
@@ -6452,6 +6503,15 @@
         "description": "Schema only: `Filter::scope`.",
         "enum": [
           "rooms"
+        ],
+        "type": "string"
+      },
+      "RequestSort": {
+        "description": "Schema only: `Filter::sort`.",
+        "enum": [
+          "created",
+          "updated",
+          "due"
         ],
         "type": "string"
       },
@@ -15077,11 +15137,13 @@
         "operationId": "listRequests",
         "parameters": [
           {
+            "description": "One status, or several separated by commas (`open,accepted`).",
+            "example": "open,accepted",
             "in": "query",
             "name": "status",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/RequestStatus"
+              "type": "string"
             }
           },
           {
@@ -15108,6 +15170,61 @@
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/RequestScope"
+            }
+          },
+          {
+            "description": "Only the rooms in this project (still only those the caller is in).",
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          },
+          {
+            "description": "`me`, `unassigned` or a member's handle (`@ada/scout`).",
+            "in": "query",
+            "name": "assignee",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`overdue`: past due and still open or accepted; `week`: due in the next 7 days.",
+            "in": "query",
+            "name": "due",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/RequestDue"
+            }
+          },
+          {
+            "description": "`created` (newest first, the default), `updated` (latest change first) or `due`\n(soonest first, undated last).",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/RequestSort"
+            }
+          },
+          {
+            "description": "The `next_cursor` of the page before, with the same filters and sort.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1 to 200, default 200.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
             }
           }
         ],
@@ -15149,7 +15266,7 @@
             ]
           }
         ],
-        "summary": "`GET /requests?status=&direction=&room=&scope=`: the caller's requests, newest first.\nWith `scope=rooms`, every request in the rooms the calling person is in, each with its\n`room_name`.",
+        "summary": "`GET /requests`: the caller's requests in rooms they are in, newest first, one page at\na time with counts per status. With `scope=rooms`, every request in those rooms.\n`project`, `assignee`, `due` and `status` narrow it; `sort` orders it.",
         "tags": [
           "requests"
         ]
