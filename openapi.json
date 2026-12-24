@@ -2704,6 +2704,28 @@
         ],
         "type": "object"
       },
+      "CreatedScimToken": {
+        "description": "A new SCIM token. `token` is shown this once.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "token": {
+            "description": "The bearer token (`csc_...`) for the identity provider. Not shown again.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "token",
+          "created_at"
+        ],
+        "type": "object"
+      },
       "DecisionList": {
         "properties": {
           "decisions": {
@@ -6511,6 +6533,83 @@
         ],
         "type": "object"
       },
+      "ScimGroupRole": {
+        "description": "Members of the SCIM group named `group` (any case) get `role`.",
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "admin",
+              "member"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "group",
+          "role"
+        ],
+        "type": "object"
+      },
+      "ScimSettings": {
+        "description": "The org's SCIM settings as owners see them.",
+        "properties": {
+          "group_roles": {
+            "description": "Group display name to org role.",
+            "items": {
+              "$ref": "#/components/schemas/ScimGroupRole"
+            },
+            "type": "array"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScimTokenView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The live token, null when there is none. Its secret is never shown again."
+          }
+        },
+        "required": [
+          "token",
+          "group_roles"
+        ],
+        "type": "object"
+      },
+      "ScimTokenView": {
+        "description": "An org's live SCIM token as owners see it. The token itself is never part of it.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PersonId"
+          },
+          "id": {
+            "type": "string"
+          },
+          "last_used_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "created_by",
+          "created_at",
+          "last_used_at"
+        ],
+        "type": "object"
+      },
       "SendLetter": {
         "properties": {
           "text": {
@@ -6582,6 +6681,22 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "SetScimGroupRoles": {
+        "additionalProperties": false,
+        "properties": {
+          "group_roles": {
+            "description": "The whole mapping: group display name (any case) to `admin` or `member`. Members of\na group named here take its role; admin wins over member. Owner is never mapped.",
+            "items": {
+              "$ref": "#/components/schemas/ScimGroupRole"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "group_roles"
+        ],
         "type": "object"
       },
       "SetTurnMode": {
@@ -13041,6 +13156,175 @@
           }
         },
         "summary": "`GET /orgs/:id/rooms`: the org's rooms that are not archived. Members may list them.",
+        "tags": [
+          "orgs"
+        ]
+      }
+    },
+    "/v1/orgs/{id}/scim": {
+      "get": {
+        "operationId": "getOrgScim",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimSettings"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "The org's SCIM token (never its secret) and group roles. Owners only.",
+        "tags": [
+          "orgs"
+        ]
+      }
+    },
+    "/v1/orgs/{id}/scim/group-roles": {
+      "put": {
+        "operationId": "setOrgScimGroupRoles",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetScimGroupRoles"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimSettings"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Replace which SCIM groups map to which org role. Owners only.",
+        "tags": [
+          "orgs"
+        ]
+      }
+    },
+    "/v1/orgs/{id}/scim/token": {
+      "delete": {
+        "operationId": "revokeOrgScimToken",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Revoke the org's SCIM token. Provisioning stops until a new one is made. Owners only.",
+        "tags": [
+          "orgs"
+        ]
+      },
+      "post": {
+        "operationId": "rotateOrgScimToken",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedScimToken"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Make a new SCIM token for the org's identity provider. The previous one stops working\nat once. The token is in this response only. Owners only.",
         "tags": [
           "orgs"
         ]

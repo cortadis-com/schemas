@@ -3,6 +3,10 @@
 Versions follow semver. A breaking change to the contract bumps the major version.
 Releases are published from `cortadis-com/cortadis` by its `schemas-publish` workflow.
 
+## v0.15.0 - 2026-12-24
+
+- Merge pull request #306 from cortadis-com/nfm/org-scim ([cortadis@cf6dccd](https://github.com/cortadis-com/cortadis/commit/cf6dccdb05dae545e9847a98d895d84e1161847a))
+
 ## v0.14.0 - 2026-12-24
 
 - Merge pull request #285 from cortadis-com/nfm/org-sso ([cortadis@7723d48](https://github.com/cortadis-com/cortadis/commit/7723d4855ca9fdd4270d34e9c7787bc6a8eb958d))
