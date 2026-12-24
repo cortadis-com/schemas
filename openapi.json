@@ -2631,6 +2631,13 @@
           "name": {
             "type": "string"
           },
+          "org_id": {
+            "description": "The org's room instead of the caller's own (`org_...`). The caller must own or\nadminister the org, and becomes the room's moderator.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "topic": {
             "type": [
               "string",
@@ -5011,6 +5018,50 @@
         ],
         "type": "object"
       },
+      "OrgRoomList": {
+        "properties": {
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/OrgRoomView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "rooms"
+        ],
+        "type": "object"
+      },
+      "OrgRoomView": {
+        "description": "One of an org's rooms, as its members see the list.",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/RoomId"
+          },
+          "joined": {
+            "description": "Whether the caller is in it.",
+            "type": "boolean"
+          },
+          "member_count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "topic",
+          "member_count",
+          "joined"
+        ],
+        "type": "object"
+      },
       "OrgView": {
         "properties": {
           "handle": {
@@ -5947,6 +5998,10 @@
       "RoomDetail": {
         "description": "`GetRoom`: the room and who is in it.",
         "properties": {
+          "archived": {
+            "description": "An archived org room: off the org's room list, and no one new can join it.",
+            "type": "boolean"
+          },
           "id": {
             "$ref": "#/components/schemas/RoomId"
           },
@@ -5969,7 +6024,8 @@
             "type": "string"
           },
           "owner": {
-            "$ref": "#/components/schemas/PersonId"
+            "description": "A person (`usr_`) or an org (`org_`).",
+            "type": "string"
           },
           "personal": {
             "type": "boolean"
@@ -6009,6 +6065,7 @@
           "turn_mode",
           "project_id",
           "rules",
+          "archived",
           "members"
         ],
         "type": "object"
@@ -6098,6 +6155,10 @@
       "RoomView": {
         "description": "`GetRoom`, without its members.",
         "properties": {
+          "archived": {
+            "description": "An archived org room: off the org's room list, and no one new can join it.",
+            "type": "boolean"
+          },
           "id": {
             "$ref": "#/components/schemas/RoomId"
           },
@@ -6114,7 +6175,8 @@
             "type": "string"
           },
           "owner": {
-            "$ref": "#/components/schemas/PersonId"
+            "description": "A person (`usr_`) or an org (`org_`).",
+            "type": "string"
           },
           "personal": {
             "type": "boolean"
@@ -6153,7 +6215,8 @@
           "personal",
           "turn_mode",
           "project_id",
-          "rules"
+          "rules",
+          "archived"
         ],
         "type": "object"
       },
@@ -12706,6 +12769,48 @@
         ]
       }
     },
+    "/v1/orgs/{id}/rooms": {
+      "get": {
+        "operationId": "listOrgRooms",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgRoomList"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`GET /orgs/:id/rooms`: the org's rooms that are not archived. Members may list them.",
+        "tags": [
+          "orgs"
+        ]
+      }
+    },
     "/v1/orgs/{id}/transfer": {
       "post": {
         "operationId": "transferOrg",
@@ -14037,6 +14142,41 @@
         ]
       }
     },
+    "/v1/rooms/{id}/archive": {
+      "post": {
+        "operationId": "archiveRoom",
+        "parameters": [
+          {
+            "description": "The room.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RoomId"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Archived."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`POST /rooms/:id/archive`: an org owner or admin archives one of the org's rooms.",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
     "/v1/rooms/{id}/artifacts": {
       "get": {
         "operationId": "listArtifacts",
@@ -14360,6 +14500,48 @@
         "summary": "Begin upload",
         "tags": [
           "files"
+        ]
+      }
+    },
+    "/v1/rooms/{id}/join": {
+      "post": {
+        "operationId": "joinRoom",
+        "parameters": [
+          {
+            "description": "The room.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RoomId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`POST /rooms/:id/join`: an org member joins one of the org's rooms as a member.",
+        "tags": [
+          "rooms"
         ]
       }
     },
