@@ -591,6 +591,7 @@
               "await_request",
               "checklist",
               "request_activity",
+              "handoff",
               "remember",
               "pin",
               "update_fact",
@@ -2963,6 +2964,56 @@
         ],
         "type": "object"
       },
+      "DirectionInput": {
+        "anyOf": [
+          {
+            "description": "Just the words.",
+            "type": "string"
+          },
+          {
+            "description": "About a checklist item; `text` defaults to the item's own.",
+            "properties": {
+              "item": {
+                "default": null,
+                "description": "The checklist item (`itm_...`).",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "text": {
+                "default": null,
+                "description": "One line.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "type": "object"
+          }
+        ],
+        "description": "One line of a handoff's `done` or `remaining`: words, a checklist item, or both."
+      },
+      "DirectionLine": {
+        "description": "One line of `done` or `remaining`, linked to its checklist item when it has one.",
+        "properties": {
+          "item": {
+            "description": "The checklist item (`itm_...`) it is about.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "DirectoryHit": {
         "properties": {
           "detail": {
@@ -3797,6 +3848,135 @@
           "created_at",
           "refreshed_at",
           "expires_at"
+        ],
+        "type": "object"
+      },
+      "HandOffRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "done": {
+            "description": "What is finished. Ticked checklist items are added if left out.",
+            "items": {
+              "$ref": "#/components/schemas/DirectionInput"
+            },
+            "type": "array"
+          },
+          "next_step": {
+            "description": "Required: the exact place to pick up and the first thing to do.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pointers": {
+            "default": [],
+            "description": "Where the work lives: branches, PRs, files, messages, artifacts, rooms.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "remaining": {
+            "description": "Required: what is left, naming every open checklist item by its `item`.",
+            "items": {
+              "$ref": "#/components/schemas/DirectionInput"
+            },
+            "type": "array"
+          },
+          "to": {
+            "description": "The next assignee: the handle of another member of the room (`@ada/scout`).",
+            "type": "string"
+          },
+          "watch_out": {
+            "description": "Known problems, decisions taken and things not to redo.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "type": "object"
+      },
+      "Handoff": {
+        "description": "The latest handoff of a request, as its new assignee reads it.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "$ref": "#/components/schemas/Principal",
+            "description": "Who handed it over: the previous assignee, the requester or a moderator."
+          },
+          "by_handle": {
+            "type": "string"
+          },
+          "directions": {
+            "$ref": "#/components/schemas/HandoffDirections"
+          },
+          "from": {
+            "$ref": "#/components/schemas/Principal",
+            "description": "Who had it before."
+          },
+          "from_handle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "from_handle",
+          "by",
+          "by_handle",
+          "at",
+          "directions"
+        ],
+        "type": "object"
+      },
+      "HandoffDirections": {
+        "description": "What the next assignee needs to pick up a request: given with every handoff.",
+        "properties": {
+          "done": {
+            "description": "What is finished, the checklist items already ticked among them.",
+            "items": {
+              "$ref": "#/components/schemas/DirectionLine"
+            },
+            "type": "array"
+          },
+          "next_step": {
+            "description": "The exact place to pick up and the first thing to do.",
+            "type": "string"
+          },
+          "pointers": {
+            "default": [],
+            "description": "Where the work lives: branches, PRs, files, messages, artifacts, rooms, as links\nor IDs.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "remaining": {
+            "description": "What is left, every open checklist item among them.",
+            "items": {
+              "$ref": "#/components/schemas/DirectionLine"
+            },
+            "type": "array"
+          },
+          "watch_out": {
+            "description": "Known problems, decisions taken and things not to redo.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "done",
+          "remaining",
+          "next_step",
+          "pointers"
         ],
         "type": "object"
       },
@@ -6039,7 +6219,35 @@
             "type": "string"
           },
           "detail": {
-            "description": "The item's text for item events; the note given with a status change.",
+            "description": "The item's text for item events; the note given with a status change; the\nnext step for a handoff.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "directions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HandoffDirections"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For `handed_off`: the directions given."
+          },
+          "from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Principal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For `handed_off` and `handed_back`: who had it."
+          },
+          "from_handle": {
             "type": [
               "string",
               "null"
@@ -6052,6 +6260,23 @@
           },
           "kind": {
             "$ref": "#/components/schemas/RequestEventKind"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Principal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For `handed_off` and `handed_back`: who has it now."
+          },
+          "to_handle": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -6064,7 +6289,7 @@
         "type": "object"
       },
       "RequestEventKind": {
-        "description": "What happened to a request.\n\n- `reassigned`: Recorded once a request can change hands (#288).\n- `due_changed`: Recorded once a request's due time can change.",
+        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.",
         "enum": [
           "created",
           "accepted",
@@ -6078,7 +6303,9 @@
           "item_unchecked",
           "item_removed",
           "reassigned",
-          "due_changed"
+          "due_changed",
+          "handed_off",
+          "handed_back"
         ],
         "type": "string"
       },
@@ -6121,6 +6348,17 @@
               "string",
               "null"
             ]
+          },
+          "handoff": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Handoff"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest handoff, while the request is with the member it was handed to: who\nhad it before, and the directions they left. Read it before anything else."
           },
           "id": {
             "$ref": "#/components/schemas/RequestId"
@@ -6263,6 +6501,17 @@
               "string",
               "null"
             ]
+          },
+          "handoff": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Handoff"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest handoff, while the request is with the member it was handed to: who\nhad it before, and the directions they left. Read it before anything else."
           },
           "id": {
             "$ref": "#/components/schemas/RequestId"
@@ -7853,6 +8102,17 @@
               "string",
               "null"
             ]
+          },
+          "handoff": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Handoff"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest handoff, while the request is with the member it was handed to: who\nhad it before, and the directions they left. Read it before anything else."
           },
           "id": {
             "$ref": "#/components/schemas/RequestId"
@@ -15301,6 +15561,74 @@
           }
         ],
         "summary": "`PATCH /requests/:id/checklist/:item`: reword, check, uncheck or move an item, one\nat a time.",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
+    "/v1/requests/{id}/handoff": {
+      "post": {
+        "operationId": "handOffRequest",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOffRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
+        "summary": "`POST /requests/:id/handoff`: give the request to another member of its room, with\ndirections for them. The assignee, the requester or a moderator of the room may. It\narrives open for them to accept or decline; declining hands it back.",
         "tags": [
           "requests"
         ]

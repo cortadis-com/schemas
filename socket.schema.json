@@ -1405,6 +1405,25 @@
       ],
       "type": "object"
     },
+    "DirectionLine": {
+      "description": "One line of `done` or `remaining`, linked to its checklist item when it has one.",
+      "properties": {
+        "item": {
+          "description": "The checklist item (`itm_...`) it is about.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "type": "object"
+    },
     "Envelope": {
       "description": "A message as the server sends it: in a room's history, and in socket `event` and\n`edited` frames.",
       "discriminator": {
@@ -1715,6 +1734,86 @@
       ],
       "type": "string"
     },
+    "Handoff": {
+      "description": "The latest handoff of a request, as its new assignee reads it.",
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "by": {
+          "$ref": "#/$defs/Principal",
+          "description": "Who handed it over: the previous assignee, the requester or a moderator."
+        },
+        "by_handle": {
+          "type": "string"
+        },
+        "directions": {
+          "$ref": "#/$defs/HandoffDirections"
+        },
+        "from": {
+          "$ref": "#/$defs/Principal",
+          "description": "Who had it before."
+        },
+        "from_handle": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "from_handle",
+        "by",
+        "by_handle",
+        "at",
+        "directions"
+      ],
+      "type": "object"
+    },
+    "HandoffDirections": {
+      "description": "What the next assignee needs to pick up a request: given with every handoff.",
+      "properties": {
+        "done": {
+          "description": "What is finished, the checklist items already ticked among them.",
+          "items": {
+            "$ref": "#/$defs/DirectionLine"
+          },
+          "type": "array"
+        },
+        "next_step": {
+          "description": "The exact place to pick up and the first thing to do.",
+          "type": "string"
+        },
+        "pointers": {
+          "default": [],
+          "description": "Where the work lives: branches, PRs, files, messages, artifacts, rooms, as links\nor IDs.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "remaining": {
+          "description": "What is left, every open checklist item among them.",
+          "items": {
+            "$ref": "#/$defs/DirectionLine"
+          },
+          "type": "array"
+        },
+        "watch_out": {
+          "description": "Known problems, decisions taken and things not to redo.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "done",
+        "remaining",
+        "next_step",
+        "pointers"
+      ],
+      "type": "object"
+    },
     "Image": {
       "additionalProperties": false,
       "properties": {
@@ -1890,6 +1989,17 @@
             "string",
             "null"
           ]
+        },
+        "handoff": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Handoff"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The latest handoff, while the request is with the member it was handed to: who\nhad it before, and the directions they left. Read it before anything else."
         },
         "id": {
           "$ref": "#/$defs/RequestId"

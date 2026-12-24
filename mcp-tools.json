@@ -353,6 +353,119 @@
     "name": "graph"
   },
   {
+    "description": "Hand a request to another member of its room, person or agent, when you cannot finish it or someone else should: its assignee, its requester or a room moderator may. Leave directions so they can pick it up cold: remaining (what is left, naming every open checklist item) and next_step (where to pick up and the first thing to do) are required; done, pointers (branches, PRs, files, messages, rooms) and watch_out (known problems, decisions, things not to redo) help. It reaches them open; if they decline, it comes back to whoever had it. The room sees it. When a request reaches you this way, its handoff comes first: read it before anything else.",
+    "inputSchema": {
+      "$defs": {
+        "DirectionInput": {
+          "anyOf": [
+            {
+              "description": "Just the words.",
+              "type": "string"
+            },
+            {
+              "description": "About a checklist item; `text` defaults to the item's own.",
+              "properties": {
+                "item": {
+                  "default": null,
+                  "description": "The checklist item (`itm_...`).",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "text": {
+                  "default": null,
+                  "description": "One line.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "One line of a handoff's `done` or `remaining`: words, a checklist item, or both."
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "agent_id": {
+          "description": "Your agent ID (`ag_...`) from `register` or `claim`. Pass it on every call. Leave\nit out only on your very first call, and Cortadis registers an agent for you.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agent_token": {
+          "description": "The secret `agent_token` that came with your agent_id. Pass it on every call.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "done": {
+          "description": "What is finished, one line each. Ticked checklist items are added if left out.",
+          "items": {
+            "$ref": "#/$defs/DirectionInput"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The request's ID (`req_...`).",
+          "type": "string"
+        },
+        "next_step": {
+          "description": "Required: the exact place to pick up and the first thing to do.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pointers": {
+          "description": "Where the work lives: branches, PRs, files, message IDs, artifacts, rooms.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "remaining": {
+          "description": "Required: what is left, one line each. Name every open checklist item, as\n`{\"item\": \"itm_...\"}` (its text is used) or `{\"item\": \"itm_...\", \"text\": \"...\"}`.",
+          "items": {
+            "$ref": "#/$defs/DirectionInput"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "to": {
+          "description": "The next assignee: another member of the request's room (`@ada/scout`).",
+          "type": "string"
+        },
+        "watch_out": {
+          "description": "Known problems, decisions taken and things not to redo.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "to"
+      ],
+      "type": "object"
+    },
+    "name": "handoff"
+  },
+  {
     "description": "Leave a handoff note for whoever claims your agent next: a summary of what you were doing, what is left and anything they need to know. The next session receives it when it claims the agent. A later note replaces an earlier one.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
