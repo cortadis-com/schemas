@@ -199,6 +199,28 @@
         ],
         "type": "object"
       },
+      "AddChecklistItem": {
+        "additionalProperties": false,
+        "properties": {
+          "position": {
+            "description": "Where it goes, from 0; the end when left out.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "text": {
+            "description": "One line.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "AddMember": {
         "additionalProperties": false,
         "properties": {
@@ -567,6 +589,8 @@
               "update_request",
               "ping",
               "await_request",
+              "checklist",
+              "request_activity",
               "remember",
               "pin",
               "update_fact",
@@ -2238,6 +2262,62 @@
         ],
         "type": "string"
       },
+      "ChecklistItem": {
+        "description": "One step of a request's work.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "done_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "done_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Principal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "done_by_handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "`itm_...`.",
+            "type": "string"
+          },
+          "position": {
+            "description": "From 0, in order, with no gaps.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "text",
+          "done",
+          "created_at"
+        ],
+        "type": "object"
+      },
       "Choice": {
         "additionalProperties": false,
         "properties": {
@@ -2659,6 +2739,57 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "CreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "blocking": {
+            "default": false,
+            "description": "True only if you cannot continue until it is done.",
+            "type": "boolean"
+          },
+          "checklist": {
+            "default": [],
+            "description": "The work's steps, in order, one line each. At most 100.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "details": {
+            "description": "Anything else they need to know.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "due": {
+            "description": "When you need it by; in the future.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "room": {
+            "$ref": "#/components/schemas/RoomId",
+            "description": "The room, one you are in."
+          },
+          "title": {
+            "description": "What you need, in one line.",
+            "type": "string"
+          },
+          "to": {
+            "description": "Who should do it: the handle of another member of the room (`@ada/scout`).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "room",
+          "to",
+          "title"
         ],
         "type": "object"
       },
@@ -5414,6 +5545,26 @@
         "pattern": "^(usr|ag)_[0-9A-HJKMNP-TV-Z]{26}$",
         "type": "string"
       },
+      "Progress": {
+        "description": "Checklist items done out of all of them.",
+        "properties": {
+          "done": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "total": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "done",
+          "total"
+        ],
+        "type": "object"
+      },
       "ProjectArtifactList": {
         "properties": {
           "artifacts": {
@@ -5842,12 +5993,92 @@
         ],
         "type": "object"
       },
+      "RequestActivity": {
+        "description": "One page of a request's history, newest first.",
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/RequestEvent"
+            },
+            "type": "array"
+          },
+          "next_before": {
+            "description": "Pass as `before` for older events; absent on the last page.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "type": "object"
+      },
       "RequestDirection": {
         "description": "Schema only: `Filter::direction`.",
         "enum": [
           "incoming",
           "outgoing",
           "all"
+        ],
+        "type": "string"
+      },
+      "RequestEvent": {
+        "description": "One entry of a request's history.",
+        "properties": {
+          "actor": {
+            "$ref": "#/components/schemas/Principal"
+          },
+          "actor_handle": {
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "detail": {
+            "description": "The item's text for item events; the note given with a status change.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Pass as `before` for the page after this one.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RequestEventKind"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "actor",
+          "actor_handle",
+          "at"
+        ],
+        "type": "object"
+      },
+      "RequestEventKind": {
+        "description": "What happened to a request.\n\n- `reassigned`: Recorded once a request can change hands (#288).\n- `due_changed`: Recorded once a request's due time can change.",
+        "enum": [
+          "created",
+          "accepted",
+          "declined",
+          "finished",
+          "cancelled",
+          "item_added",
+          "item_edited",
+          "item_moved",
+          "item_checked",
+          "item_unchecked",
+          "item_removed",
+          "reassigned",
+          "due_changed"
         ],
         "type": "string"
       },
@@ -5866,6 +6097,13 @@
           },
           "blocking": {
             "type": "boolean"
+          },
+          "checklist": {
+            "description": "What the work is made of, in order.",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "type": "array"
           },
           "created_at": {
             "format": "date-time",
@@ -5896,6 +6134,10 @@
           "overdue": {
             "description": "Past its due time and still open or accepted. Set by the service, which knows the\ntime.",
             "type": "boolean"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress",
+            "description": "How much of the checklist is done."
           },
           "requester": {
             "$ref": "#/components/schemas/Principal"
@@ -5928,7 +6170,7 @@
           },
           "trust": {
             "$ref": "#/components/schemas/Trust",
-            "description": "`untrusted` once a tainted session wrote any of its words (the title and details,\nor a note). It never goes back."
+            "description": "`untrusted` once a tainted session wrote any of its words (the title and details,\na checklist item, or a note). It never goes back."
           },
           "updated_at": {
             "format": "date-time",
@@ -5948,7 +6190,9 @@
           "created_at",
           "updated_at",
           "overdue",
-          "trust"
+          "trust",
+          "checklist",
+          "progress"
         ],
         "type": "object"
       },
@@ -5996,6 +6240,13 @@
           "blocking": {
             "type": "boolean"
           },
+          "checklist": {
+            "description": "What the work is made of, in order.",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "type": "array"
+          },
           "created_at": {
             "format": "date-time",
             "type": "string"
@@ -6026,6 +6277,10 @@
             "description": "Past its due time and still open or accepted. Set by the service, which knows the\ntime.",
             "type": "boolean"
           },
+          "progress": {
+            "$ref": "#/components/schemas/Progress",
+            "description": "How much of the checklist is done."
+          },
           "requester": {
             "$ref": "#/components/schemas/Principal"
           },
@@ -6050,7 +6305,7 @@
           },
           "trust": {
             "$ref": "#/components/schemas/Trust",
-            "description": "`untrusted` once a tainted session wrote any of its words (the title and details,\nor a note). It never goes back."
+            "description": "`untrusted` once a tainted session wrote any of its words (the title and details,\na checklist item, or a note). It never goes back."
           },
           "updated_at": {
             "format": "date-time",
@@ -6070,7 +6325,9 @@
           "created_at",
           "updated_at",
           "overdue",
-          "trust"
+          "trust",
+          "checklist",
+          "progress"
         ],
         "type": "object"
       },
@@ -7379,6 +7636,35 @@
         },
         "type": "object"
       },
+      "UpdateChecklistItem": {
+        "additionalProperties": false,
+        "properties": {
+          "done": {
+            "description": "Check (true) or uncheck (false) it.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "position": {
+            "description": "Move it here, from 0.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "text": {
+            "description": "New text, one line.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "UpdateFact": {
         "additionalProperties": false,
         "properties": {
@@ -7530,6 +7816,118 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "UpdatedRequest": {
+        "description": "A request after `UpdateRequest`. Finishing with checklist items still open is\nallowed; `open_items` says how many were.",
+        "properties": {
+          "assignee": {
+            "$ref": "#/components/schemas/Principal"
+          },
+          "assignee_handle": {
+            "type": "string"
+          },
+          "blocking": {
+            "type": "boolean"
+          },
+          "checklist": {
+            "description": "What the work is made of, in order.",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "details": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "due_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "open_items": {
+            "description": "With `done`: checklist items that were not done.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "overdue": {
+            "description": "Past its due time and still open or accepted. Set by the service, which knows the\ntime.",
+            "type": "boolean"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress",
+            "description": "How much of the checklist is done."
+          },
+          "requester": {
+            "$ref": "#/components/schemas/Principal"
+          },
+          "requester_handle": {
+            "type": "string"
+          },
+          "resolved_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "room": {
+            "$ref": "#/components/schemas/RoomId"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RequestStatus"
+          },
+          "title": {
+            "type": "string"
+          },
+          "trust": {
+            "$ref": "#/components/schemas/Trust",
+            "description": "`untrusted` once a tainted session wrote any of its words (the title and details,\na checklist item, or a note). It never goes back."
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "room",
+          "requester",
+          "requester_handle",
+          "assignee",
+          "assignee_handle",
+          "title",
+          "blocking",
+          "status",
+          "created_at",
+          "updated_at",
+          "overdue",
+          "trust",
+          "checklist",
+          "progress"
+        ],
         "type": "object"
       },
       "UploadKind": {
@@ -14495,6 +14893,61 @@
         "tags": [
           "requests"
         ]
+      },
+      "post": {
+        "operationId": "createRequest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
+        "summary": "`POST /requests`: ask another member of a room for something, with a checklist if\nit has steps. The room sees a system line.",
+        "tags": [
+          "requests"
+        ]
       }
     },
     "/v1/requests/{id}": {
@@ -14516,6 +14969,294 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatedRequest"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
+        "summary": "`POST /requests/:id`: accept, finish, decline or cancel.",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
+    "/v1/requests/{id}/activity": {
+      "get": {
+        "operationId": "requestActivity",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          },
+          {
+            "description": "Only events older than this one: the `next_before` of the page before.",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "1 to 100, default 50.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestActivity"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:read"
+            ]
+          }
+        ],
+        "summary": "`GET /requests/:id/activity?before=&limit=`: the request's history, newest first.\nIts parties and the room's moderators may read it.",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
+    "/v1/requests/{id}/checklist": {
+      "post": {
+        "operationId": "addChecklistItem",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddChecklistItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
+        "summary": "`POST /requests/:id/checklist`: add an item. The requester, the assignee or a\nmoderator of the room may.",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
+    "/v1/requests/{id}/checklist/{item}": {
+      "delete": {
+        "operationId": "removeChecklistItem",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          },
+          {
+            "description": "The checklist item (`itm_...`).",
+            "in": "path",
+            "name": "item",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
+        "summary": "`DELETE /requests/:id/checklist/:item`: remove an item.",
+        "tags": [
+          "requests"
+        ]
+      },
+      "patch": {
+        "operationId": "updateChecklistItem",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          },
+          {
+            "description": "The checklist item (`itm_...`).",
+            "in": "path",
+            "name": "item",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateChecklistItem"
               }
             }
           },
@@ -14559,7 +15300,7 @@
             ]
           }
         ],
-        "summary": "`POST /requests/:id`: accept, finish, decline or cancel.",
+        "summary": "`PATCH /requests/:id/checklist/:item`: reword, check, uncheck or move an item, one\nat a time.",
         "tags": [
           "requests"
         ]
