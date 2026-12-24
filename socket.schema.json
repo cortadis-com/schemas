@@ -1,5 +1,43 @@
 {
   "$defs": {
+    "AcceptanceCheck": {
+      "description": "One statement of what \"done\" means for a request.",
+      "properties": {
+        "command": {
+          "description": "A command that shows it holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "`chk_...`.",
+          "type": "string"
+        },
+        "link": {
+          "description": "Where it can be seen.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "position": {
+          "description": "From 0, in order.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "position",
+        "text"
+      ],
+      "type": "object"
+    },
     "Ack": {
       "properties": {
         "room": {
@@ -1124,6 +1162,37 @@
       ],
       "type": "object"
     },
+    "CheckResult": {
+      "description": "One check's evidence in a submission.",
+      "properties": {
+        "check": {
+          "description": "The check's `chk_...` ID.",
+          "type": "string"
+        },
+        "link": {
+          "description": "Where the result can be seen.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "output": {
+          "description": "What running it showed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "passed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "check",
+        "passed"
+      ],
+      "type": "object"
+    },
     "CheckState": {
       "enum": [
         "passed",
@@ -2008,6 +2077,13 @@
     "RequestView": {
       "description": "A request, with both sides' handles.",
       "properties": {
+        "acceptance": {
+          "description": "What \"done\" means. With checks, finishing is submitting evidence for each one to\nthe reviewer, and only their approval makes the request done.",
+          "items": {
+            "$ref": "#/$defs/AcceptanceCheck"
+          },
+          "type": "array"
+        },
         "assignee": {
           "$ref": "#/$defs/Principal"
         },
@@ -2082,6 +2158,23 @@
             "null"
           ]
         },
+        "reviewer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Principal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who approves the work: the requester unless another member was named. Only on a\nrequest with acceptance checks."
+        },
+        "reviewer_handle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "room": {
           "$ref": "#/$defs/RoomId"
         },
@@ -2094,6 +2187,17 @@
         },
         "status": {
           "$ref": "#/$defs/RequestStatus"
+        },
+        "submission": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Submission"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The latest submission for review, with the reviewer's decision once made."
         },
         "title": {
           "type": "string"
@@ -2123,9 +2227,18 @@
         "trust",
         "checklist",
         "progress",
-        "runs"
+        "runs",
+        "acceptance"
       ],
       "type": "object"
+    },
+    "ReviewDecision": {
+      "description": "What the reviewer made of a submission.\n\n- `approved`: The request is done.\n- `sent_back`: Back to the assignee, with notes.",
+      "enum": [
+        "approved",
+        "sent_back"
+      ],
+      "type": "string"
     },
     "RoomId": {
       "pattern": "^room_[0-9A-HJKMNP-TV-Z]{26}$",
@@ -2871,6 +2984,94 @@
         "quarantined",
         "direction",
         "status"
+      ],
+      "type": "object"
+    },
+    "Submission": {
+      "description": "The assignee's evidence that the work is done, and the reviewer's answer.",
+      "properties": {
+        "decided_at": {
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decided_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Principal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decided_by_handle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReviewDecision"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Absent while it waits on the reviewer."
+        },
+        "id": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "links": {
+          "description": "PRs, artifacts and the like.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "notes": {
+          "description": "The reviewer's notes: what to fix, when sent back.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "results": {
+          "description": "One per acceptance check, in the checks' order.",
+          "items": {
+            "$ref": "#/$defs/CheckResult"
+          },
+          "type": "array"
+        },
+        "submitted_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "submitted_by": {
+          "$ref": "#/$defs/Principal"
+        },
+        "submitted_by_handle": {
+          "type": "string"
+        },
+        "summary": {
+          "description": "What changed.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "submitted_by",
+        "submitted_by_handle",
+        "summary",
+        "results",
+        "links",
+        "submitted_at"
       ],
       "type": "object"
     },

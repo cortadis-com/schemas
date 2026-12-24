@@ -13,6 +13,44 @@
         ],
         "type": "object"
       },
+      "AcceptanceCheck": {
+        "description": "One statement of what \"done\" means for a request.",
+        "properties": {
+          "command": {
+            "description": "A command that shows it holds.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "`chk_...`.",
+            "type": "string"
+          },
+          "link": {
+            "description": "Where it can be seen.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "position": {
+            "description": "From 0, in order.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "text"
+        ],
+        "type": "object"
+      },
       "Accepted": {
         "description": "`202`: the message is in the log; the read model catches up.",
         "properties": {
@@ -592,6 +630,8 @@
               "checklist",
               "request_activity",
               "handoff",
+              "submit_work",
+              "review_work",
               "remember",
               "pin",
               "update_fact",
@@ -2255,6 +2295,37 @@
         ],
         "type": "object"
       },
+      "CheckResult": {
+        "description": "One check's evidence in a submission.",
+        "properties": {
+          "check": {
+            "description": "The check's `chk_...` ID.",
+            "type": "string"
+          },
+          "link": {
+            "description": "Where the result can be seen.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "output": {
+            "description": "What running it showed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "passed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "check",
+          "passed"
+        ],
+        "type": "object"
+      },
       "CheckState": {
         "enum": [
           "passed",
@@ -2746,6 +2817,13 @@
       "CreateRequest": {
         "additionalProperties": false,
         "properties": {
+          "acceptance": {
+            "description": "What \"done\" means, in order. At most 20. With checks, the assignee finishes by\nsubmitting evidence for each, and only the reviewer's approval makes it done.",
+            "items": {
+              "$ref": "#/components/schemas/NewAcceptanceCheck"
+            },
+            "type": "array"
+          },
           "blocking": {
             "default": false,
             "description": "True only if you cannot continue until it is done.",
@@ -2769,6 +2847,13 @@
           "due": {
             "description": "When you need it by; in the future.",
             "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewer": {
+            "description": "Who approves the work: the handle of a member of the room other than the\nassignee. You, when left out. Only with acceptance checks.",
             "type": [
               "string",
               "null"
@@ -5062,6 +5147,33 @@
         ],
         "type": "object"
       },
+      "NewAcceptanceCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "description": "A command that shows it holds.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "link": {
+            "description": "An http(s) link to where it can be seen.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
+            "description": "What must hold, in one line.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "NewDomain": {
         "additionalProperties": false,
         "properties": {
@@ -6260,7 +6372,7 @@
             "type": "string"
           },
           "detail": {
-            "description": "The item's text for item events; the note given with a status change; the\nnext step for a handoff; the run's title for run events.",
+            "description": "The item's text for item events; the note given with a status change; the\nnext step for a handoff; the run's title for run events; what changed, for a\nsubmission; the reviewer's notes, for a review.",
             "type": [
               "string",
               "null"
@@ -6337,7 +6449,7 @@
         "type": "object"
       },
       "RequestEventKind": {
-        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.",
+        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.\n- `submitted`: The assignee submitted the work for review, with evidence.\n- `approved`: The reviewer approved it: the request is done.\n- `sent_back`: The reviewer sent it back with notes.",
         "enum": [
           "created",
           "accepted",
@@ -6355,7 +6467,10 @@
           "handed_off",
           "handed_back",
           "run_started",
-          "run_finished"
+          "run_finished",
+          "submitted",
+          "approved",
+          "sent_back"
         ],
         "type": "string"
       },
@@ -6366,6 +6481,13 @@
       "RequestItem": {
         "description": "A request, with both sides' handles.",
         "properties": {
+          "acceptance": {
+            "description": "What \"done\" means. With checks, finishing is submitting evidence for each one to\nthe reviewer, and only their approval makes the request done.",
+            "items": {
+              "$ref": "#/components/schemas/AcceptanceCheck"
+            },
+            "type": "array"
+          },
           "assignee": {
             "$ref": "#/components/schemas/Principal"
           },
@@ -6440,6 +6562,23 @@
               "null"
             ]
           },
+          "reviewer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Principal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who approves the work: the requester unless another member was named. Only on a\nrequest with acceptance checks."
+          },
+          "reviewer_handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "room": {
             "$ref": "#/components/schemas/RoomId"
           },
@@ -6456,6 +6595,17 @@
           },
           "status": {
             "$ref": "#/components/schemas/RequestStatus"
+          },
+          "submission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Submission"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest submission for review, with the reviewer's decision once made."
           },
           "title": {
             "type": "string"
@@ -6486,6 +6636,7 @@
           "checklist",
           "progress",
           "runs",
+          "acceptance",
           "room_name"
         ],
         "type": "object"
@@ -6597,6 +6748,13 @@
       "RequestView": {
         "description": "A request, with both sides' handles.",
         "properties": {
+          "acceptance": {
+            "description": "What \"done\" means. With checks, finishing is submitting evidence for each one to\nthe reviewer, and only their approval makes the request done.",
+            "items": {
+              "$ref": "#/components/schemas/AcceptanceCheck"
+            },
+            "type": "array"
+          },
           "assignee": {
             "$ref": "#/components/schemas/Principal"
           },
@@ -6671,6 +6829,23 @@
               "null"
             ]
           },
+          "reviewer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Principal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who approves the work: the requester unless another member was named. Only on a\nrequest with acceptance checks."
+          },
+          "reviewer_handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "room": {
             "$ref": "#/components/schemas/RoomId"
           },
@@ -6683,6 +6858,17 @@
           },
           "status": {
             "$ref": "#/components/schemas/RequestStatus"
+          },
+          "submission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Submission"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest submission for review, with the reviewer's decision once made."
           },
           "title": {
             "type": "string"
@@ -6712,7 +6898,36 @@
           "trust",
           "checklist",
           "progress",
-          "runs"
+          "runs",
+          "acceptance"
+        ],
+        "type": "object"
+      },
+      "ReviewDecision": {
+        "description": "What the reviewer made of a submission.\n\n- `approved`: The request is done.\n- `sent_back`: Back to the assignee, with notes.",
+        "enum": [
+          "approved",
+          "sent_back"
+        ],
+        "type": "string"
+      },
+      "ReviewWork": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/ReviewDecision",
+            "description": "`approved` makes the request done; `sent_back` returns it to the assignee."
+          },
+          "notes": {
+            "description": "What to fix; required to send it back.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "decision"
         ],
         "type": "object"
       },
@@ -7644,6 +7859,123 @@
         ],
         "type": "object"
       },
+      "Submission": {
+        "description": "The assignee's evidence that the work is done, and the reviewer's answer.",
+        "properties": {
+          "decided_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Principal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decided_by_handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewDecision"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Absent while it waits on the reviewer."
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "links": {
+            "description": "PRs, artifacts and the like.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "notes": {
+            "description": "The reviewer's notes: what to fix, when sent back.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "description": "One per acceptance check, in the checks' order.",
+            "items": {
+              "$ref": "#/components/schemas/CheckResult"
+            },
+            "type": "array"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "submitted_by": {
+            "$ref": "#/components/schemas/Principal"
+          },
+          "submitted_by_handle": {
+            "type": "string"
+          },
+          "summary": {
+            "description": "What changed.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "submitted_by",
+          "submitted_by_handle",
+          "summary",
+          "results",
+          "links",
+          "submitted_at"
+        ],
+        "type": "object"
+      },
+      "SubmitWork": {
+        "additionalProperties": false,
+        "properties": {
+          "links": {
+            "default": [],
+            "description": "PRs, artifacts and the like; http(s), at most 20.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "results": {
+            "description": "One per acceptance check: its `chk_...` ID, whether it passed, and the output or\na link that shows it.",
+            "items": {
+              "$ref": "#/components/schemas/CheckResult"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "description": "What changed.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "results"
+        ],
+        "type": "object"
+      },
       "TaskList": {
         "properties": {
           "tasks": {
@@ -8217,6 +8549,13 @@
       "UpdatedRequest": {
         "description": "A request after `UpdateRequest`. Finishing with checklist items still open is\nallowed; `open_items` says how many were.",
         "properties": {
+          "acceptance": {
+            "description": "What \"done\" means. With checks, finishing is submitting evidence for each one to\nthe reviewer, and only their approval makes the request done.",
+            "items": {
+              "$ref": "#/components/schemas/AcceptanceCheck"
+            },
+            "type": "array"
+          },
           "assignee": {
             "$ref": "#/components/schemas/Principal"
           },
@@ -8300,6 +8639,23 @@
               "null"
             ]
           },
+          "reviewer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Principal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who approves the work: the requester unless another member was named. Only on a\nrequest with acceptance checks."
+          },
+          "reviewer_handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "room": {
             "$ref": "#/components/schemas/RoomId"
           },
@@ -8312,6 +8668,17 @@
           },
           "status": {
             "$ref": "#/components/schemas/RequestStatus"
+          },
+          "submission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Submission"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest submission for review, with the reviewer's decision once made."
           },
           "title": {
             "type": "string"
@@ -8341,7 +8708,8 @@
           "trust",
           "checklist",
           "progress",
-          "runs"
+          "runs",
+          "acceptance"
         ],
         "type": "object"
       },
@@ -15242,7 +15610,7 @@
             }
           },
           {
-            "description": "Which side the caller is on; `all` when left out.",
+            "description": "Which side the caller is on; `all` when left out. `incoming` also holds requests\nthe caller was named to review.",
             "in": "query",
             "name": "direction",
             "required": false,
@@ -15841,6 +16209,142 @@
           }
         ],
         "summary": "`POST /requests/:id/handoff`: give the request to another member of its room, with\ndirections for them. The assignee, the requester or a moderator of the room may. It\narrives open for them to accept or decline; declining hands it back.",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
+    "/v1/requests/{id}/review": {
+      "post": {
+        "operationId": "reviewWork",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewWork"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
+        "summary": "`POST /requests/:id/review`: the reviewer approves the submitted work, which makes\nthe request done, or sends it back with notes. Only the reviewer may.",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
+    "/v1/requests/{id}/submit": {
+      "post": {
+        "operationId": "submitWork",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitWork"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
+        "summary": "`POST /requests/:id/submit`: the assignee submits a request with acceptance checks\nfor review, with evidence for every check. The reviewer's approval finishes it.",
         "tags": [
           "requests"
         ]
