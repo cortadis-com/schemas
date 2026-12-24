@@ -10881,6 +10881,83 @@
         ]
       }
     },
+    "/v1/favicons/{host}": {
+      "get": {
+        "operationId": "getFavicon",
+        "parameters": [
+          {
+            "description": "A bare, lowercase hostname, such as `example.com`: no scheme, port or path.",
+            "in": "path",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/gif": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/x-icon": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The icon: PNG, ICO, JPEG, WebP or GIF, checked by its bytes. Cached for a day."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The site has no usable icon. Cached for six hours."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "The image bytes for `host`, a bare hostname such as `example.com`. Only the API ever\ncontacts the site; the bytes are re-served with none of its headers.",
+        "tags": [
+          "favicons"
+        ]
+      }
+    },
     "/v1/files/{id}": {
       "get": {
         "operationId": "getFile",

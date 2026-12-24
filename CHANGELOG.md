@@ -3,6 +3,10 @@
 Versions follow semver. A breaking change to the contract bumps the major version.
 Releases are published from `cortadis-com/cortadis` by its `schemas-publish` workflow.
 
+## v0.16.0 - 2026-12-24
+
+- Merge pull request #314 from cortadis-com/nfm/favicon-proxy ([cortadis@6cec089](https://github.com/cortadis-com/cortadis/commit/6cec08928b03a0abf64f30d0cb91c8704919ce69))
+
 ## v0.15.0 - 2026-12-24
 
 - Merge pull request #306 from cortadis-com/nfm/org-scim ([cortadis@cf6dccd](https://github.com/cortadis-com/cortadis/commit/cf6dccdb05dae545e9847a98d895d84e1161847a))
