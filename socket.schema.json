@@ -1943,6 +1943,57 @@
       "pattern": "^req_[0-9A-HJKMNP-TV-Z]{26}$",
       "type": "string"
     },
+    "RequestRun": {
+      "description": "An agent run (`POST /v1/tasks`) linked to a request.",
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/Principal"
+        },
+        "agent_handle": {
+          "description": "`@owner/name`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "finished_at": {
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "started_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "status": {
+          "description": "`running`, `waiting`, `done` or `failed`.",
+          "enum": [
+            "running",
+            "waiting",
+            "done",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "task_id": {
+          "description": "The task's ID (`t_...`).",
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "agent",
+        "title",
+        "status",
+        "started_at"
+      ],
+      "type": "object"
+    },
     "RequestStatus": {
       "description": "Where a request stands. `done`, `declined` and `cancelled` are final.",
       "enum": [
@@ -2034,6 +2085,13 @@
         "room": {
           "$ref": "#/$defs/RoomId"
         },
+        "runs": {
+          "description": "Agent runs done for this request, oldest first.",
+          "items": {
+            "$ref": "#/$defs/RequestRun"
+          },
+          "type": "array"
+        },
         "status": {
           "$ref": "#/$defs/RequestStatus"
         },
@@ -2064,7 +2122,8 @@
         "overdue",
         "trust",
         "checklist",
-        "progress"
+        "progress",
+        "runs"
       ],
       "type": "object"
     },

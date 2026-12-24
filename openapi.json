@@ -6260,7 +6260,7 @@
             "type": "string"
           },
           "detail": {
-            "description": "The item's text for item events; the note given with a status change; the\nnext step for a handoff.",
+            "description": "The item's text for item events; the note given with a status change; the\nnext step for a handoff; the run's title for run events.",
             "type": [
               "string",
               "null"
@@ -6302,6 +6302,13 @@
           "kind": {
             "$ref": "#/components/schemas/RequestEventKind"
           },
+          "task_id": {
+            "description": "The run (`t_...`) a run event is about.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "to": {
             "anyOf": [
               {
@@ -6330,7 +6337,7 @@
         "type": "object"
       },
       "RequestEventKind": {
-        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.",
+        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.",
         "enum": [
           "created",
           "accepted",
@@ -6346,7 +6353,9 @@
           "reassigned",
           "due_changed",
           "handed_off",
-          "handed_back"
+          "handed_back",
+          "run_started",
+          "run_finished"
         ],
         "type": "string"
       },
@@ -6438,6 +6447,13 @@
             "description": "The request's room.",
             "type": "string"
           },
+          "runs": {
+            "description": "Agent runs done for this request, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/RequestRun"
+            },
+            "type": "array"
+          },
           "status": {
             "$ref": "#/components/schemas/RequestStatus"
           },
@@ -6469,6 +6485,7 @@
           "trust",
           "checklist",
           "progress",
+          "runs",
           "room_name"
         ],
         "type": "object"
@@ -6496,6 +6513,57 @@
         "required": [
           "requests",
           "counts"
+        ],
+        "type": "object"
+      },
+      "RequestRun": {
+        "description": "An agent run (`POST /v1/tasks`) linked to a request.",
+        "properties": {
+          "agent": {
+            "$ref": "#/components/schemas/Principal"
+          },
+          "agent_handle": {
+            "description": "`@owner/name`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "finished_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "started_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "description": "`running`, `waiting`, `done` or `failed`.",
+            "enum": [
+              "running",
+              "waiting",
+              "done",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "task_id": {
+            "description": "The task's ID (`t_...`).",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "agent",
+          "title",
+          "status",
+          "started_at"
         ],
         "type": "object"
       },
@@ -6606,6 +6674,13 @@
           "room": {
             "$ref": "#/components/schemas/RoomId"
           },
+          "runs": {
+            "description": "Agent runs done for this request, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/RequestRun"
+            },
+            "type": "array"
+          },
           "status": {
             "$ref": "#/components/schemas/RequestStatus"
           },
@@ -6636,7 +6711,8 @@
           "overdue",
           "trust",
           "checklist",
-          "progress"
+          "progress",
+          "runs"
         ],
         "type": "object"
       },
@@ -7006,6 +7082,17 @@
           },
           "prompt": {
             "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The work item this run is for: a request in the run's room that the caller may\nwork on. Its activity records the run starting and finishing; the run's agent may\ncheck and uncheck its checklist items while the run is going."
           },
           "room_id": {
             "anyOf": [
@@ -8216,6 +8303,13 @@
           "room": {
             "$ref": "#/components/schemas/RoomId"
           },
+          "runs": {
+            "description": "Agent runs done for this request, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/RequestRun"
+            },
+            "type": "array"
+          },
           "status": {
             "$ref": "#/components/schemas/RequestStatus"
           },
@@ -8246,7 +8340,8 @@
           "overdue",
           "trust",
           "checklist",
-          "progress"
+          "progress",
+          "runs"
         ],
         "type": "object"
       },
@@ -17266,7 +17361,7 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
-        "summary": "`POST /tasks`: `202` with the task (as `GET /tasks/:id` returns it) plus the\n`message_id` of the `task` block that announced it.",
+        "summary": "`POST /tasks`: `202` with the task (as `GET /tasks/:id` returns it) plus the\n`message_id` of the `task` block that announced it. With `request_id`, the run is\nlinked to that request; a request in another room is refused (`400`).",
         "tags": [
           "tasks"
         ]
