@@ -653,6 +653,7 @@
               "submit_work",
               "review_work",
               "links",
+              "set_parent",
               "remember",
               "pin",
               "update_fact",
@@ -2411,6 +2412,74 @@
         ],
         "type": "object"
       },
+      "ChildItem": {
+        "description": "One sub-item of a request, as its parent shows it.",
+        "properties": {
+          "assignee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Principal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignee_handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hidden": {
+            "description": "True when it sits in a room the caller is not in: only `id` and `status` show.",
+            "type": "boolean"
+          },
+          "id": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Progress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How much of its own checklist is done."
+          },
+          "room": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoomId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/RequestStatus"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trust": {
+            "$ref": "#/components/schemas/Trust",
+            "description": "`untrusted` once a tainted session wrote any of its words."
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "trust"
+        ],
+        "type": "object"
+      },
       "Choice": {
         "additionalProperties": false,
         "properties": {
@@ -2872,6 +2941,17 @@
               "string",
               "null"
             ]
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Make it a sub-item of this request, one you are the requester or assignee of\n(or moderate the room of). The room may differ from the parent's."
           },
           "reviewer": {
             "description": "Who approves the work: the handle of a member of the room other than the\nassignee. You, when left out. Only with acceptance checks.",
@@ -6392,8 +6472,19 @@
             "format": "date-time",
             "type": "string"
           },
+          "child": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sub-item, for a child event."
+          },
           "detail": {
-            "description": "The item's text for item events; the note given with a status change; the\nnext step for a handoff; the run's title for run events; what changed, for a\nsubmission; the reviewer's notes, for a review; the URL for link events.",
+            "description": "The item's text for item events; the note given with a status change; the\nnext step for a handoff; the run's title for run events; what changed, for a\nsubmission; the reviewer's notes, for a review; the URL for link events; the sub-item's title, for a\nchild event (absent when the caller is not in the sub-item's room).",
             "type": [
               "string",
               "null"
@@ -6470,7 +6561,7 @@
         "type": "object"
       },
       "RequestEventKind": {
-        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.\n- `submitted`: The assignee submitted the work for review, with evidence.\n- `approved`: The reviewer approved it: the request is done.\n- `sent_back`: The reviewer sent it back with notes.\n- `link_added`: A link added; `detail` is its URL.\n- `link_removed`: A link removed; `detail` is its URL.",
+        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.\n- `submitted`: The assignee submitted the work for review, with evidence.\n- `approved`: The reviewer approved it: the request is done.\n- `sent_back`: The reviewer sent it back with notes.\n- `link_added`: A link added; `detail` is its URL.\n- `link_removed`: A link removed; `detail` is its URL.\n- `child_added`: A sub-item was made under it or moved under it.\n- `child_removed`: A sub-item was taken out of it or moved under another parent.\n- `child_handed_off`: A sub-item changed hands.\n- `child_finished`: A sub-item is done.",
         "enum": [
           "created",
           "accepted",
@@ -6493,7 +6584,11 @@
           "approved",
           "sent_back",
           "link_added",
-          "link_removed"
+          "link_removed",
+          "child_added",
+          "child_removed",
+          "child_handed_off",
+          "child_finished"
         ],
         "type": "string"
       },
@@ -6524,6 +6619,13 @@
             "description": "What the work is made of, in order.",
             "items": {
               "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "type": "array"
+          },
+          "children": {
+            "description": "Its sub-items, oldest first. One in a room the caller is not in shows only its\nID and status.",
+            "items": {
+              "$ref": "#/components/schemas/ChildItem"
             },
             "type": "array"
           },
@@ -6575,6 +6677,17 @@
             "description": "Past its due time and still open or accepted. Set by the service, which knows the\ntime.",
             "type": "boolean"
           },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The request this one is a sub-item of."
+          },
           "progress": {
             "$ref": "#/components/schemas/Progress",
             "description": "How much of the checklist is done."
@@ -6608,6 +6721,17 @@
               "string",
               "null"
             ]
+          },
+          "rollup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Progress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With sub-items: its progress, the checklist and the sub-items together. A done\nsub-item counts as done; a declined or cancelled one does not count."
           },
           "room": {
             "$ref": "#/components/schemas/RoomId"
@@ -6858,6 +6982,13 @@
             },
             "type": "array"
           },
+          "children": {
+            "description": "Its sub-items, oldest first. One in a room the caller is not in shows only its\nID and status.",
+            "items": {
+              "$ref": "#/components/schemas/ChildItem"
+            },
+            "type": "array"
+          },
           "created_at": {
             "format": "date-time",
             "type": "string"
@@ -6906,6 +7037,17 @@
             "description": "Past its due time and still open or accepted. Set by the service, which knows the\ntime.",
             "type": "boolean"
           },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The request this one is a sub-item of."
+          },
           "progress": {
             "$ref": "#/components/schemas/Progress",
             "description": "How much of the checklist is done."
@@ -6939,6 +7081,17 @@
               "string",
               "null"
             ]
+          },
+          "rollup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Progress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With sub-items: its progress, the checklist and the sub-items together. A done\nsub-item counts as done; a declined or cancelled one does not count."
           },
           "room": {
             "$ref": "#/components/schemas/RoomId"
@@ -7642,6 +7795,23 @@
               "integer",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "SetParent": {
+        "additionalProperties": false,
+        "properties": {
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The request to put it under; `null` takes it out of its parent."
           }
         },
         "type": "object"
@@ -8667,6 +8837,13 @@
             },
             "type": "array"
           },
+          "children": {
+            "description": "Its sub-items, oldest first. One in a room the caller is not in shows only its\nID and status.",
+            "items": {
+              "$ref": "#/components/schemas/ChildItem"
+            },
+            "type": "array"
+          },
           "created_at": {
             "format": "date-time",
             "type": "string"
@@ -8711,6 +8888,15 @@
               "null"
             ]
           },
+          "open_children": {
+            "description": "With `done` on a request with sub-items: those still open or accepted.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "open_items": {
             "description": "With `done`: checklist items that were not done.",
             "format": "uint32",
@@ -8723,6 +8909,17 @@
           "overdue": {
             "description": "Past its due time and still open or accepted. Set by the service, which knows the\ntime.",
             "type": "boolean"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The request this one is a sub-item of."
           },
           "progress": {
             "$ref": "#/components/schemas/Progress",
@@ -8757,6 +8954,17 @@
               "string",
               "null"
             ]
+          },
+          "rollup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Progress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With sub-items: its progress, the checklist and the sub-items together. A done\nsub-item counts as done; a declined or cancelled one does not count."
           },
           "room": {
             "$ref": "#/components/schemas/RoomId"
@@ -16503,6 +16711,74 @@
           }
         ],
         "summary": "`DELETE /requests/:id/links/:link`: remove a link.",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
+    "/v1/requests/{id}/parent": {
+      "put": {
+        "operationId": "setRequestParent",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetParent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
+        "summary": "`PUT /requests/:id/parent`: make the request a sub-item of another, move it to a new\nparent, or take it out of its parent with `null`. The caller works on the request,\nthe old parent and the new one, and can post in the request's room. Items nest at\nmost three levels deep.",
         "tags": [
           "requests"
         ]

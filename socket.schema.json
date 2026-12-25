@@ -1257,6 +1257,74 @@
       ],
       "type": "object"
     },
+    "ChildItem": {
+      "description": "One sub-item of a request, as its parent shows it.",
+      "properties": {
+        "assignee": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Principal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "assignee_handle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hidden": {
+          "description": "True when it sits in a room the caller is not in: only `id` and `status` show.",
+          "type": "boolean"
+        },
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "progress": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Progress"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How much of its own checklist is done."
+        },
+        "room": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoomId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/RequestStatus"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "trust": {
+          "$ref": "#/$defs/Trust",
+          "description": "`untrusted` once a tainted session wrote any of its words."
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "trust"
+      ],
+      "type": "object"
+    },
     "Choice": {
       "additionalProperties": false,
       "properties": {
@@ -2137,6 +2205,13 @@
           },
           "type": "array"
         },
+        "children": {
+          "description": "Its sub-items, oldest first. One in a room the caller is not in shows only its\nID and status.",
+          "items": {
+            "$ref": "#/$defs/ChildItem"
+          },
+          "type": "array"
+        },
         "created_at": {
           "format": "date-time",
           "type": "string"
@@ -2185,6 +2260,17 @@
           "description": "Past its due time and still open or accepted. Set by the service, which knows the\ntime.",
           "type": "boolean"
         },
+        "parent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequestId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The request this one is a sub-item of."
+        },
         "progress": {
           "$ref": "#/$defs/Progress",
           "description": "How much of the checklist is done."
@@ -2218,6 +2304,17 @@
             "string",
             "null"
           ]
+        },
+        "rollup": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Progress"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "With sub-items: its progress, the checklist and the sub-items together. A done\nsub-item counts as done; a declined or cancelled one does not count."
         },
         "room": {
           "$ref": "#/$defs/RoomId"
