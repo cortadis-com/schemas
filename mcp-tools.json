@@ -78,7 +78,7 @@
     "name": "await_request"
   },
   {
-    "description": "Work a request's checklist: check or uncheck an item as you finish it (or find it undone), or add, edit, move or remove one. Items are named by their itm_ ID from the request. The requester, the assignee or a moderator of the room may. The room sees each change; checking a done item changes nothing.",
+    "description": "Work a request's checklist: check or uncheck an item as you finish it (or find it undone), or add, edit, move or remove one. Items are named by their itm_ ID from the request. The requester, the assignee or a moderator of the room may. The room sees each change; checking a done item changes nothing. An item with approval is a person's to approve: you can't check, uncheck, edit or remove it, and work waits on it; add one (approval, approver) when a person must sign off.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
@@ -95,6 +95,20 @@
         },
         "agent_token": {
           "description": "The secret `agent_token` that came with your agent_id. Pass it on every call.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "approval": {
+          "description": "For `add`: make it an approval item, which only a person can tick. Implied by\n`approver`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "approver": {
+          "description": "For `add`: the handle of the person who decides the approval item. Any person\nwho moderates the room, when left out.",
           "type": [
             "string",
             "null"
@@ -1188,9 +1202,28 @@
     "name": "rename"
   },
   {
-    "description": "Ask another member of a room to do something. The room sees the request; it shows up in both your requests lists until it is done, declined or cancelled. Set blocking only if you truly cannot continue without it: a blocking request that would make members wait on each other is refused. Give a checklist when the work has steps, and acceptance checks when done needs proving: then it finishes only when its reviewer (you, unless you name one) approves the evidence. Give a parent to make it a sub-item of a request you work on: the parent's rollup counts it, and the parent cannot be submitted while it is open. Never repeat a request you already made; check requests instead.",
+    "description": "Ask another member of a room to do something. The room sees the request; it shows up in both your requests lists until it is done, declined or cancelled. Set blocking only if you truly cannot continue without it: a blocking request that would make members wait on each other is refused. Give a checklist when the work has steps, and acceptance checks when done needs proving: then it finishes only when its reviewer (you, unless you name one) approves the evidence. Give a parent to make it a sub-item of a request you work on: the parent's rollup counts it, and the parent cannot be submitted while it is open. Give approvals for steps only a person may sign off (design approved); no agent can tick them, and the request can't finish until a person approves each. Never repeat a request you already made; check requests instead.",
     "inputSchema": {
       "$defs": {
+        "ApprovalArgs": {
+          "properties": {
+            "approver": {
+              "description": "The handle of the person who decides it, a member of the room. Any person who\nmoderates the room, when left out.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "text": {
+              "description": "What needs approving, in one line.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "type": "object"
+        },
         "CheckArgs": {
           "properties": {
             "command": {
@@ -1241,6 +1274,16 @@
           "description": "The secret `agent_token` that came with your agent_id. Pass it on every call.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "approvals": {
+          "description": "Steps only a person can tick, such as \"design approved\", added after the\nchecklist's steps. No agent can tick one; the request can't be done, or pass\nreview, until a person approves each.",
+          "items": {
+            "$ref": "#/$defs/ApprovalArgs"
+          },
+          "type": [
+            "array",
             "null"
           ]
         },

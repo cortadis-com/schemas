@@ -1204,6 +1204,17 @@
     "ChecklistItem": {
       "description": "One step of a request's work.",
       "properties": {
+        "approval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ItemApproval"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Present on an approval item: a step only a person can tick, by approving it.\nAgents can never tick one. It is `done` once approved."
+        },
         "created_at": {
           "format": "date-time",
           "type": "string"
@@ -1982,6 +1993,76 @@
         "meeting",
         "introduction",
         "other"
+      ],
+      "type": "string"
+    },
+    "ItemApproval": {
+      "description": "Who decides an approval item, and what they decided.",
+      "properties": {
+        "approver": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Principal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The person who decides. Absent: any person who moderates the room."
+        },
+        "approver_handle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decided_at": {
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decided_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Principal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who made the latest decision, and when."
+        },
+        "decided_by_handle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "description": "The note given with the latest decision.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "$ref": "#/$defs/ItemApprovalState",
+          "description": "`pending` until decided. `denied` keeps the item open; it can still be approved."
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "type": "object"
+    },
+    "ItemApprovalState": {
+      "description": "Where an approval item stands; the approval card's states.",
+      "enum": [
+        "pending",
+        "approved",
+        "denied"
       ],
       "type": "string"
     },

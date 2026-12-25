@@ -240,6 +240,18 @@
       "AddChecklistItem": {
         "additionalProperties": false,
         "properties": {
+          "approval": {
+            "default": false,
+            "description": "An approval item: only a person can tick it, by approving it. Implied by\n`approver`.",
+            "type": "boolean"
+          },
+          "approver": {
+            "description": "Who decides the approval item: a person's handle. Any person who moderates the\nroom, when left out.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "position": {
             "description": "Where it goes, from 0; the end when left out.",
             "format": "uint32",
@@ -2359,6 +2371,17 @@
       "ChecklistItem": {
         "description": "One step of a request's work.",
         "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemApproval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Present on an approval item: a step only a person can tick, by approving it.\nAgents can never tick one. It is `done` once approved."
+          },
           "created_at": {
             "format": "date-time",
             "type": "string"
@@ -2914,6 +2937,13 @@
             },
             "type": "array"
           },
+          "approvals": {
+            "description": "Steps only a person can tick, such as \"design approved\", added after the\nchecklist's steps (together at most 100). The request can't be done, or pass\nreview, until each is approved.",
+            "items": {
+              "$ref": "#/components/schemas/NewApprovalItem"
+            },
+            "type": "array"
+          },
           "blocking": {
             "default": false,
             "description": "True only if you cannot continue until it is done.",
@@ -3041,6 +3071,26 @@
           "id",
           "token",
           "created_at"
+        ],
+        "type": "object"
+      },
+      "DecideChecklistItem": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/ItemDecision",
+            "description": "`approve` ticks the item; `deny` keeps it open."
+          },
+          "note": {
+            "description": "Why, or what would change your mind.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "decision"
         ],
         "type": "object"
       },
@@ -4543,6 +4593,84 @@
         ],
         "type": "object"
       },
+      "ItemApproval": {
+        "description": "Who decides an approval item, and what they decided.",
+        "properties": {
+          "approver": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Principal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person who decides. Absent: any person who moderates the room."
+          },
+          "approver_handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decided_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Principal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who made the latest decision, and when."
+          },
+          "decided_by_handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "description": "The note given with the latest decision.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/ItemApprovalState",
+            "description": "`pending` until decided. `denied` keeps the item open; it can still be approved."
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "ItemApprovalState": {
+        "description": "Where an approval item stands; the approval card's states.",
+        "enum": [
+          "pending",
+          "approved",
+          "denied"
+        ],
+        "type": "string"
+      },
+      "ItemDecision": {
+        "description": "A person's answer to an approval item.\n\n- `approve`: Ticks the item, with who and when.\n- `deny`: Keeps the item open, with the note.",
+        "enum": [
+          "approve",
+          "deny"
+        ],
+        "type": "string"
+      },
       "KeyList": {
         "properties": {
           "keys": {
@@ -5267,6 +5395,26 @@
           },
           "text": {
             "description": "What must hold, in one line.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "NewApprovalItem": {
+        "additionalProperties": false,
+        "properties": {
+          "approver": {
+            "description": "The handle of the person who decides it, a member of the room. Any person who\nmoderates the room, when left out.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
+            "description": "What needs approving, in one line.",
             "type": "string"
           }
         },
@@ -6484,7 +6632,7 @@
             "description": "The sub-item, for a child event."
           },
           "detail": {
-            "description": "The item's text for item events; the note given with a status change; the\nnext step for a handoff; the run's title for run events; what changed, for a\nsubmission; the reviewer's notes, for a review; the URL for link events; the sub-item's title, for a\nchild event (absent when the caller is not in the sub-item's room).",
+            "description": "The item's text for item events; the note given with a status change; the\nnext step for a handoff; the run's title for run events; what changed, for a\nsubmission; the reviewer's notes, for a review; the URL for link events; the sub-item's title, for a\nchild event (absent when the caller is not in the sub-item's room); for a decision on an approval\nitem, the item's text with ` - ` and the note after it when one came.",
             "type": [
               "string",
               "null"
@@ -6561,7 +6709,7 @@
         "type": "object"
       },
       "RequestEventKind": {
-        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.\n- `submitted`: The assignee submitted the work for review, with evidence.\n- `approved`: The reviewer approved it: the request is done.\n- `sent_back`: The reviewer sent it back with notes.\n- `link_added`: A link added; `detail` is its URL.\n- `link_removed`: A link removed; `detail` is its URL.\n- `child_added`: A sub-item was made under it or moved under it.\n- `child_removed`: A sub-item was taken out of it or moved under another parent.\n- `child_handed_off`: A sub-item changed hands.\n- `child_finished`: A sub-item is done.",
+        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.\n- `submitted`: The assignee submitted the work for review, with evidence.\n- `approved`: The reviewer approved it: the request is done.\n- `sent_back`: The reviewer sent it back with notes.\n- `link_added`: A link added; `detail` is its URL.\n- `link_removed`: A link removed; `detail` is its URL.\n- `child_added`: A sub-item was made under it or moved under it.\n- `child_removed`: A sub-item was taken out of it or moved under another parent.\n- `child_handed_off`: A sub-item changed hands.\n- `child_finished`: A sub-item is done.\n- `item_approved`: A person approved an approval item.\n- `item_denied`: A person denied an approval item; it stays open.",
         "enum": [
           "created",
           "accepted",
@@ -6588,7 +6736,9 @@
           "child_added",
           "child_removed",
           "child_handed_off",
-          "child_finished"
+          "child_finished",
+          "item_approved",
+          "item_denied"
         ],
         "type": "string"
       },
@@ -16452,6 +16602,83 @@
           }
         ],
         "summary": "`PATCH /requests/:id/checklist/:item`: reword, check, uncheck or move an item, one\nat a time.",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
+    "/v1/requests/{id}/checklist/{item}/decision": {
+      "post": {
+        "operationId": "decideChecklistItem",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          },
+          {
+            "description": "The approval item (`itm_...`).",
+            "in": "path",
+            "name": "item",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideChecklistItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
+        "summary": "`POST /requests/:id/checklist/:item/decision`: approve or deny an approval item, with\nan optional note. Only its approver may: the person it names, or any person who\nmoderates the room. Agents never may.",
         "tags": [
           "requests"
         ]
