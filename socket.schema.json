@@ -2012,6 +2012,43 @@
       "pattern": "^req_[0-9A-HJKMNP-TV-Z]{26}$",
       "type": "string"
     },
+    "RequestLink": {
+      "description": "A link from a request to the work elsewhere: a GitHub PR or issue, a Linear or\nNotion page. Plain: nothing is fetched or synced. Its `id` is what evidence cites.",
+      "properties": {
+        "added_by": {
+          "$ref": "#/$defs/Principal"
+        },
+        "added_by_handle": {
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "description": "`lnk_...`.",
+          "type": "string"
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "description": "An `http` or `https` URL, without credentials.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "url",
+        "added_by",
+        "added_by_handle",
+        "created_at"
+      ],
+      "type": "object"
+    },
     "RequestRun": {
       "description": "An agent run (`POST /v1/tasks`) linked to a request.",
       "properties": {
@@ -2131,6 +2168,13 @@
         "id": {
           "$ref": "#/$defs/RequestId"
         },
+        "links": {
+          "description": "Where the work lives elsewhere (a PR, an issue, a doc), oldest first.",
+          "items": {
+            "$ref": "#/$defs/RequestLink"
+          },
+          "type": "array"
+        },
         "note": {
           "type": [
             "string",
@@ -2228,7 +2272,8 @@
         "checklist",
         "progress",
         "runs",
-        "acceptance"
+        "acceptance",
+        "links"
       ],
       "type": "object"
     },

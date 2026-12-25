@@ -282,6 +282,26 @@
         ],
         "type": "object"
       },
+      "AddRequestLink": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "description": "What it is, one line, at most 120 characters.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "description": "An `http` or `https` URL without credentials: a GitHub PR or issue, a Linear or\nNotion page.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
       "Addresses": {
         "properties": {
           "all": {
@@ -632,6 +652,7 @@
               "handoff",
               "submit_work",
               "review_work",
+              "links",
               "remember",
               "pin",
               "update_fact",
@@ -6372,7 +6393,7 @@
             "type": "string"
           },
           "detail": {
-            "description": "The item's text for item events; the note given with a status change; the\nnext step for a handoff; the run's title for run events; what changed, for a\nsubmission; the reviewer's notes, for a review.",
+            "description": "The item's text for item events; the note given with a status change; the\nnext step for a handoff; the run's title for run events; what changed, for a\nsubmission; the reviewer's notes, for a review; the URL for link events.",
             "type": [
               "string",
               "null"
@@ -6449,7 +6470,7 @@
         "type": "object"
       },
       "RequestEventKind": {
-        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.\n- `submitted`: The assignee submitted the work for review, with evidence.\n- `approved`: The reviewer approved it: the request is done.\n- `sent_back`: The reviewer sent it back with notes.",
+        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.\n- `submitted`: The assignee submitted the work for review, with evidence.\n- `approved`: The reviewer approved it: the request is done.\n- `sent_back`: The reviewer sent it back with notes.\n- `link_added`: A link added; `detail` is its URL.\n- `link_removed`: A link removed; `detail` is its URL.",
         "enum": [
           "created",
           "accepted",
@@ -6470,7 +6491,9 @@
           "run_finished",
           "submitted",
           "approved",
-          "sent_back"
+          "sent_back",
+          "link_added",
+          "link_removed"
         ],
         "type": "string"
       },
@@ -6534,6 +6557,13 @@
           },
           "id": {
             "$ref": "#/components/schemas/RequestId"
+          },
+          "links": {
+            "description": "Where the work lives elsewhere (a PR, an issue, a doc), oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/RequestLink"
+            },
+            "type": "array"
           },
           "note": {
             "type": [
@@ -6637,7 +6667,64 @@
           "progress",
           "runs",
           "acceptance",
+          "links",
           "room_name"
+        ],
+        "type": "object"
+      },
+      "RequestLink": {
+        "description": "A link from a request to the work elsewhere: a GitHub PR or issue, a Linear or\nNotion page. Plain: nothing is fetched or synced. Its `id` is what evidence cites.",
+        "properties": {
+          "added_by": {
+            "$ref": "#/components/schemas/Principal"
+          },
+          "added_by_handle": {
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "`lnk_...`.",
+            "type": "string"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "description": "An `http` or `https` URL, without credentials.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "added_by",
+          "added_by_handle",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "RequestLinks": {
+        "description": "A request's links, oldest first.",
+        "properties": {
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/RequestLink"
+            },
+            "type": "array"
+          },
+          "request": {
+            "$ref": "#/components/schemas/RequestId"
+          }
+        },
+        "required": [
+          "request",
+          "links"
         ],
         "type": "object"
       },
@@ -6802,6 +6889,13 @@
           "id": {
             "$ref": "#/components/schemas/RequestId"
           },
+          "links": {
+            "description": "Where the work lives elsewhere (a PR, an issue, a doc), oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/RequestLink"
+            },
+            "type": "array"
+          },
           "note": {
             "type": [
               "string",
@@ -6899,7 +6993,8 @@
           "checklist",
           "progress",
           "runs",
-          "acceptance"
+          "acceptance",
+          "links"
         ],
         "type": "object"
       },
@@ -7952,7 +8047,7 @@
         "properties": {
           "links": {
             "default": [],
-            "description": "PRs, artifacts and the like; http(s), at most 20.",
+            "description": "PRs, artifacts and the like; http(s) URLs, or the `lnk_...` ID of one of the\nrequest's links (its URL is used); at most 20.",
             "items": {
               "type": "string"
             },
@@ -8603,6 +8698,13 @@
           "id": {
             "$ref": "#/components/schemas/RequestId"
           },
+          "links": {
+            "description": "Where the work lives elsewhere (a PR, an issue, a doc), oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/RequestLink"
+            },
+            "type": "array"
+          },
           "note": {
             "type": [
               "string",
@@ -8709,7 +8811,8 @@
           "checklist",
           "progress",
           "runs",
-          "acceptance"
+          "acceptance",
+          "links"
         ],
         "type": "object"
       },
@@ -16209,6 +16312,197 @@
           }
         ],
         "summary": "`POST /requests/:id/handoff`: give the request to another member of its room, with\ndirections for them. The assignee, the requester or a moderator of the room may. It\narrives open for them to accept or decline; declining hands it back.",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
+    "/v1/requests/{id}/links": {
+      "get": {
+        "operationId": "requestLinks",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestLinks"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:read"
+            ]
+          }
+        ],
+        "summary": "`GET /requests/:id/links`: the request's links, oldest first. Its parties and the\nroom's moderators may read them.",
+        "tags": [
+          "requests"
+        ]
+      },
+      "post": {
+        "operationId": "addRequestLink",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddRequestLink"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
+        "summary": "`POST /requests/:id/links`: link the request to a PR, an issue or a doc. The\nrequester, the assignee or a moderator of the room may. A URL already linked\nchanges nothing.",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
+    "/v1/requests/{id}/links/{link}": {
+      "delete": {
+        "operationId": "removeRequestLink",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          },
+          {
+            "description": "The link (`lnk_...`).",
+            "in": "path",
+            "name": "link",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
+        "summary": "`DELETE /requests/:id/links/:link`: remove a link.",
         "tags": [
           "requests"
         ]

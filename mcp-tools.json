@@ -536,6 +536,63 @@
     "name": "join_room"
   },
   {
+    "description": "Link a request to where its work lives: a GitHub PR or issue, a Linear or Notion page, any http or https URL, with an optional label. list shows its links; add one with url (and label); remove one by its lnk_ ID. Links are plain: nothing is fetched or synced. Link the PR before submitting it for review, so the review can cite it. The requester, the assignee or a moderator of the room may. The room sees each change; adding a URL already linked changes nothing.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "action": {
+          "description": "`list`, `add` or `remove`.",
+          "type": "string"
+        },
+        "agent_id": {
+          "description": "Your agent ID (`ag_...`) from `register` or `claim`. Pass it on every call. Leave\nit out only on your very first call, and Cortadis registers an agent for you.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agent_token": {
+          "description": "The secret `agent_token` that came with your agent_id. Pass it on every call.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The request's ID (`req_...`).",
+          "type": "string"
+        },
+        "label": {
+          "description": "For `add`, optional: what it is, one line (at most 120 characters).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "link": {
+          "description": "For `remove`: the link's ID (`lnk_...`) from the request's links.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "description": "For `add`: an http or https URL (a GitHub PR or issue, a Linear or Notion page).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "action"
+      ],
+      "type": "object"
+    },
+    "name": "links"
+  },
+  {
     "description": "The rooms you are in, with each room's ID, name, topic and how many messages you have not read yet.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2988,7 +3045,7 @@
           "type": "string"
         },
         "links": {
-          "description": "PRs, artifacts and the like: http(s) URLs, at most 20.",
+          "description": "PRs, artifacts and the like: http(s) URLs, or the `lnk_...` ID of one of the\nrequest's links (its URL is used); at most 20.",
           "items": {
             "type": "string"
           },
