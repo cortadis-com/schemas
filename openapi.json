@@ -666,6 +666,7 @@
               "review_work",
               "links",
               "set_parent",
+              "claim_item",
               "remember",
               "pin",
               "update_fact",
@@ -2519,6 +2520,30 @@
         ],
         "type": "object"
       },
+      "ClaimRelease": {
+        "description": "Where a request goes when a claim on it expires: `open`, for any member of the room\nto claim, or `requester`, back with whoever asked for it to pass on.",
+        "enum": [
+          "open",
+          "requester"
+        ],
+        "type": "string"
+      },
+      "ClaimRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "lease_seconds": {
+            "default": null,
+            "description": "How long the claim lasts without activity, in seconds: 60 to 86400, 600 (10\nminutes) when left out. Each renewal starts it over.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "Column": {
         "additionalProperties": false,
         "properties": {
@@ -4159,6 +4184,10 @@
           },
           "from_handle": {
             "type": "string"
+          },
+          "system": {
+            "description": "The system drafted these directions from the last activity when `from`'s claim\nexpired; `from` did not write them. `by` is then `from`.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -6557,6 +6586,40 @@
         ],
         "type": "object"
       },
+      "RequestClaim": {
+        "description": "A live claim on a request: its holder is working on it. Any activity the holder\nrecords on the request renews it, and so does claiming it again (a heartbeat).",
+        "properties": {
+          "claimed_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expires_at": {
+            "description": "When the claim lapses unless renewed first.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "holder": {
+            "$ref": "#/components/schemas/Principal"
+          },
+          "holder_handle": {
+            "type": "string"
+          },
+          "lease_seconds": {
+            "description": "How far each renewal pushes `expires_at` out.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "holder",
+          "holder_handle",
+          "claimed_at",
+          "expires_at",
+          "lease_seconds"
+        ],
+        "type": "object"
+      },
       "RequestCounts": {
         "description": "How many requests are in each status, for a board's header.",
         "properties": {
@@ -6647,7 +6710,7 @@
                 "type": "null"
               }
             ],
-            "description": "For `handed_off`: the directions given."
+            "description": "For `handed_off`: the directions given; for `claim_expired`: the draft the\nsystem built from the last activity."
           },
           "from": {
             "anyOf": [
@@ -6658,7 +6721,7 @@
                 "type": "null"
               }
             ],
-            "description": "For `handed_off` and `handed_back`: who had it."
+            "description": "For `handed_off`, `handed_back`, `claimed` and `claim_expired`: who had it."
           },
           "from_handle": {
             "type": [
@@ -6690,7 +6753,7 @@
                 "type": "null"
               }
             ],
-            "description": "For `handed_off` and `handed_back`: who has it now."
+            "description": "For `handed_off`, `handed_back` and `claimed`: who has it now; for\n`claim_expired`, its assignee after the release."
           },
           "to_handle": {
             "type": [
@@ -6709,7 +6772,7 @@
         "type": "object"
       },
       "RequestEventKind": {
-        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.\n- `submitted`: The assignee submitted the work for review, with evidence.\n- `approved`: The reviewer approved it: the request is done.\n- `sent_back`: The reviewer sent it back with notes.\n- `link_added`: A link added; `detail` is its URL.\n- `link_removed`: A link removed; `detail` is its URL.\n- `child_added`: A sub-item was made under it or moved under it.\n- `child_removed`: A sub-item was taken out of it or moved under another parent.\n- `child_handed_off`: A sub-item changed hands.\n- `child_finished`: A sub-item is done.\n- `item_approved`: A person approved an approval item.\n- `item_denied`: A person denied an approval item; it stays open.",
+        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.\n- `submitted`: The assignee submitted the work for review, with evidence.\n- `approved`: The reviewer approved it: the request is done.\n- `sent_back`: The reviewer sent it back with notes.\n- `link_added`: A link added; `detail` is its URL.\n- `link_removed`: A link removed; `detail` is its URL.\n- `child_added`: A sub-item was made under it or moved under it.\n- `child_removed`: A sub-item was taken out of it or moved under another parent.\n- `child_handed_off`: A sub-item changed hands.\n- `child_finished`: A sub-item is done.\n- `item_approved`: A person approved an approval item.\n- `item_denied`: A person denied an approval item; it stays open.\n- `claimed`: A member claimed it; `from` had it, `to` holds the claim.\n- `claim_expired`: A claim ran out and the request was released; `from` held it, `directions` is\nthe system's draft, `detail` says where it went.",
         "enum": [
           "created",
           "accepted",
@@ -6738,7 +6801,9 @@
           "child_handed_off",
           "child_finished",
           "item_approved",
-          "item_denied"
+          "item_denied",
+          "claimed",
+          "claim_expired"
         ],
         "type": "string"
       },
@@ -6778,6 +6843,17 @@
               "$ref": "#/components/schemas/ChildItem"
             },
             "type": "array"
+          },
+          "claim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestClaim"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The live claim on it, while it is open or accepted."
           },
           "created_at": {
             "format": "date-time",
@@ -6841,6 +6917,17 @@
           "progress": {
             "$ref": "#/components/schemas/Progress",
             "description": "How much of the checklist is done."
+          },
+          "release": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestRelease"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The claim that expired on it, until it is claimed again or changes hands. Its\n`handoff` then holds the system's draft."
           },
           "requester": {
             "$ref": "#/components/schemas/Principal"
@@ -7028,6 +7115,33 @@
         ],
         "type": "object"
       },
+      "RequestRelease": {
+        "description": "The latest claim on a request that expired, until it is claimed again or changes\nhands. Its holder cannot finish it without claiming it again.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "from": {
+            "$ref": "#/components/schemas/Principal",
+            "description": "Whose claim expired."
+          },
+          "from_handle": {
+            "type": "string"
+          },
+          "to": {
+            "$ref": "#/components/schemas/ClaimRelease",
+            "description": "`open`: any member of the room may claim it. `requester`: its requester passes\nit on."
+          }
+        },
+        "required": [
+          "from",
+          "from_handle",
+          "at",
+          "to"
+        ],
+        "type": "object"
+      },
       "RequestRun": {
         "description": "An agent run (`POST /v1/tasks`) linked to a request.",
         "properties": {
@@ -7139,6 +7253,17 @@
             },
             "type": "array"
           },
+          "claim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestClaim"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The live claim on it, while it is open or accepted."
+          },
           "created_at": {
             "format": "date-time",
             "type": "string"
@@ -7201,6 +7326,17 @@
           "progress": {
             "$ref": "#/components/schemas/Progress",
             "description": "How much of the checklist is done."
+          },
+          "release": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestRelease"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The claim that expired on it, until it is claimed again or changes hands. Its\n`handoff` then holds the system's draft."
           },
           "requester": {
             "$ref": "#/components/schemas/Principal"
@@ -7352,6 +7488,19 @@
           "observer"
         ],
         "type": "string"
+      },
+      "RoomClaimRelease": {
+        "description": "Where a room's requests go when a claim on one expires.",
+        "properties": {
+          "claim_release": {
+            "$ref": "#/components/schemas/ClaimRelease",
+            "description": "`open` (the default): back to open, for any member who can write here to claim.\n`requester`: back with its requester, who passes it on."
+          }
+        },
+        "required": [
+          "claim_release"
+        ],
+        "type": "object"
       },
       "RoomDetail": {
         "description": "`GetRoom`: the room and who is in it.",
@@ -7947,6 +8096,19 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "SetClaimRelease": {
+        "additionalProperties": false,
+        "properties": {
+          "claim_release": {
+            "$ref": "#/components/schemas/ClaimRelease",
+            "description": "`open`: back to open, for any member who can write to claim. `requester`: back\nwith its requester, who passes it on."
+          }
+        },
+        "required": [
+          "claim_release"
+        ],
         "type": "object"
       },
       "SetParent": {
@@ -8994,6 +9156,17 @@
             },
             "type": "array"
           },
+          "claim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestClaim"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The live claim on it, while it is open or accepted."
+          },
           "created_at": {
             "format": "date-time",
             "type": "string"
@@ -9074,6 +9247,17 @@
           "progress": {
             "$ref": "#/components/schemas/Progress",
             "description": "How much of the checklist is done."
+          },
+          "release": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestRelease"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The claim that expired on it, until it is claimed again or changes hands. Its\n`handoff` then holds the system's draft."
           },
           "requester": {
             "$ref": "#/components/schemas/Principal"
@@ -16684,6 +16868,74 @@
         ]
       }
     },
+    "/v1/requests/{id}/claim": {
+      "post": {
+        "operationId": "claimRequest",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
+        "summary": "`POST /requests/:id/claim`: claim the request, or renew the claim the caller holds\n(a heartbeat). Its assignee may claim it; once a claim on it expired and it went back\nto open, any member who can write in its room may (not its requester or reviewer),\nand it becomes theirs. Claiming accepts it. Any activity the holder records renews\nthe claim; when it runs out, the request is released with a handoff draft. 409 while\nsomeone else holds a live claim.",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
     "/v1/requests/{id}/handoff": {
       "post": {
         "operationId": "handOffRequest",
@@ -17645,6 +17897,130 @@
         "summary": "`GET /rooms/:id/brief`: the room's open facts by kind, what is blocked, and what is\nwaiting to be confirmed.",
         "tags": [
           "facts"
+        ]
+      }
+    },
+    "/v1/rooms/{id}/claim-release": {
+      "get": {
+        "operationId": "getClaimRelease",
+        "parameters": [
+          {
+            "description": "The room.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RoomId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomClaimRelease"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:read"
+            ]
+          }
+        ],
+        "summary": "`GET /rooms/:id/claim-release`: where the room's requests go when a claim on one\nexpires.",
+        "tags": [
+          "rooms"
+        ]
+      },
+      "put": {
+        "operationId": "setClaimRelease",
+        "parameters": [
+          {
+            "description": "The room.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RoomId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetClaimRelease"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomClaimRelease"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:write"
+            ]
+          }
+        ],
+        "summary": "`PUT /rooms/:id/claim-release`: moderators change it.",
+        "tags": [
+          "rooms"
         ]
       }
     },

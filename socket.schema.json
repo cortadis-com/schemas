@@ -1352,6 +1352,14 @@
       ],
       "type": "object"
     },
+    "ClaimRelease": {
+      "description": "Where a request goes when a claim on it expires: `open`, for any member of the room\nto claim, or `requester`, back with whoever asked for it to pass on.",
+      "enum": [
+        "open",
+        "requester"
+      ],
+      "type": "string"
+    },
     "ClientFrame": {
       "description": "A frame the client sends.",
       "discriminator": {
@@ -1905,6 +1913,10 @@
         },
         "from_handle": {
           "type": "string"
+        },
+        "system": {
+          "description": "The system drafted these directions from the last activity when `from`'s claim\nexpired; `from` did not write them. `by` is then `from`.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -2157,6 +2169,40 @@
       ],
       "type": "string"
     },
+    "RequestClaim": {
+      "description": "A live claim on a request: its holder is working on it. Any activity the holder\nrecords on the request renews it, and so does claiming it again (a heartbeat).",
+      "properties": {
+        "claimed_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "expires_at": {
+          "description": "When the claim lapses unless renewed first.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "holder": {
+          "$ref": "#/$defs/Principal"
+        },
+        "holder_handle": {
+          "type": "string"
+        },
+        "lease_seconds": {
+          "description": "How far each renewal pushes `expires_at` out.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "holder",
+        "holder_handle",
+        "claimed_at",
+        "expires_at",
+        "lease_seconds"
+      ],
+      "type": "object"
+    },
     "RequestId": {
       "pattern": "^req_[0-9A-HJKMNP-TV-Z]{26}$",
       "type": "string"
@@ -2195,6 +2241,33 @@
         "added_by",
         "added_by_handle",
         "created_at"
+      ],
+      "type": "object"
+    },
+    "RequestRelease": {
+      "description": "The latest claim on a request that expired, until it is claimed again or changes\nhands. Its holder cannot finish it without claiming it again.",
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "from": {
+          "$ref": "#/$defs/Principal",
+          "description": "Whose claim expired."
+        },
+        "from_handle": {
+          "type": "string"
+        },
+        "to": {
+          "$ref": "#/$defs/ClaimRelease",
+          "description": "`open`: any member of the room may claim it. `requester`: its requester passes\nit on."
+        }
+      },
+      "required": [
+        "from",
+        "from_handle",
+        "at",
+        "to"
       ],
       "type": "object"
     },
@@ -2293,6 +2366,17 @@
           },
           "type": "array"
         },
+        "claim": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequestClaim"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The live claim on it, while it is open or accepted."
+        },
         "created_at": {
           "format": "date-time",
           "type": "string"
@@ -2355,6 +2439,17 @@
         "progress": {
           "$ref": "#/$defs/Progress",
           "description": "How much of the checklist is done."
+        },
+        "release": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequestRelease"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The claim that expired on it, until it is claimed again or changes hands. Its\n`handoff` then holds the system's draft."
         },
         "requester": {
           "$ref": "#/$defs/Principal"
