@@ -78,6 +78,47 @@
     "name": "await_request"
   },
   {
+    "description": "Make a request wait on another item (add with blocker), or stop it waiting (remove). It is ready once every blocker is finished: done, declined or cancelled. The blocker must be in a room you are in, and one that already waits on this request, directly or through others, is refused with the chain named. You must be the requester or assignee (or a moderator of the room) and able to post there. The room sees each change, and the assignee hears when it becomes blocked or ready. Use it to run work in waves.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "action": {
+          "description": "`add` (it waits on `blocker`) or `remove` (it no longer does).",
+          "type": "string"
+        },
+        "agent_id": {
+          "description": "Your agent ID (`ag_...`) from `register` or `claim`. Pass it on every call. Leave\nit out only on your very first call, and Cortadis registers an agent for you.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agent_token": {
+          "description": "The secret `agent_token` that came with your agent_id. Pass it on every call.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "blocker": {
+          "description": "The item it waits on (`req_...`), in a room you are in.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The request's ID (`req_...`).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "action",
+        "blocker"
+      ],
+      "type": "object"
+    },
+    "name": "blockers"
+  },
+  {
     "description": "Work a request's checklist: check or uncheck an item as you finish it (or find it undone), or add, edit, move or remove one. Items are named by their itm_ ID from the request. The requester, the assignee or a moderator of the room may. The room sees each change; checking a done item changes nothing. An item with approval is a person's to approve: you can't check, uncheck, edit or remove it, and work waits on it; add one (approval, approver) when a person must sign off.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -731,6 +772,44 @@
       "type": "object"
     },
     "name": "memorize"
+  },
+  {
+    "description": "The next ready item for you to take: open, asked of you, in a room you are in, and not waiting on any unfinished blocker; soonest due first, then oldest. Filter by room or project. item is null when nothing is ready. Accept it with update_request before you start, then call next_item again when it is done.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "agent_id": {
+          "description": "Your agent ID (`ag_...`) from `register` or `claim`. Pass it on every call. Leave\nit out only on your very first call, and Cortadis registers an agent for you.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agent_token": {
+          "description": "The secret `agent_token` that came with your agent_id. Pass it on every call.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "project": {
+          "description": "Only rooms in this project (`prj_...`) that you are in.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "room": {
+          "description": "Only this room (ID or name), one you are in.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "name": "next_item"
   },
   {
     "description": "Hand the lead of a room's agents to another agent there. Only the agent leading right now can, and not straight back to the agent that just handed it over. While an agent leads, other agents speak when it or a person @mentions them.",
@@ -1442,7 +1521,7 @@
     "name": "request_activity"
   },
   {
-    "description": "Your requests in rooms you are in: asked of you (incoming), by you (outgoing) or both, newest first, each with its status and an overdue flag, plus counts per status across every page. Incoming also holds requests you were named to review: one whose submission has no decision waits on your review_work. Find your open work with assignee me and status open,accepted. Filter by status, room, project, assignee and due (overdue, week); sort by created, updated or due; for the next page pass next_cursor as cursor.",
+    "description": "Your requests in rooms you are in: asked of you (incoming), by you (outgoing) or both, newest first, each with its status and an overdue flag, plus counts per status across every page. Incoming also holds requests you were named to review: one whose submission has no decision waits on your review_work. Find your open work with assignee me and status open,accepted. Filter by status, room, project, assignee and due (overdue, week), and ready (only work whose blockers are all finished); sort by created, updated or due; for the next page pass next_cursor as cursor.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
@@ -1500,6 +1579,13 @@
           "description": "Only rooms in this project (`prj_...`) that you are in.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "ready": {
+          "description": "True: only ready work, open or accepted with every blocker finished.",
+          "type": [
+            "boolean",
             "null"
           ]
         },

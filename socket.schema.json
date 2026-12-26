@@ -1137,6 +1137,47 @@
       ],
       "type": "object"
     },
+    "Blocker": {
+      "description": "One item a request waits on.",
+      "properties": {
+        "hidden": {
+          "description": "True when it sits in a room the caller is not in: only `id` and `status` show.",
+          "type": "boolean"
+        },
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "room": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoomId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/RequestStatus"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "trust": {
+          "$ref": "#/$defs/Trust",
+          "description": "`untrusted` once a tainted session wrote any of its words."
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "trust"
+      ],
+      "type": "object"
+    },
     "Cell": {
       "additionalProperties": false,
       "description": "One cell. `text` holds a text, number, url, date (`YYYY-MM-DD`), checkbox\n(`true` or `false`) or a single option id. `options` holds a multi-select.",
@@ -2348,6 +2389,17 @@
         },
         "assignee_handle": {
           "type": "string"
+        },
+        "blocked": {
+          "description": "True while a blocker is still open or accepted: it is not ready to take.",
+          "type": "boolean"
+        },
+        "blocked_by": {
+          "description": "The items it waits on, oldest link first. It is ready once every one is finished\n(done, declined or cancelled). One in a room the caller is not in shows only its\nID and status.",
+          "items": {
+            "$ref": "#/$defs/Blocker"
+          },
+          "type": "array"
         },
         "blocking": {
           "type": "boolean"

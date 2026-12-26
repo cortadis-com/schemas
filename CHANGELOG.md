@@ -3,6 +3,10 @@
 Versions follow semver. A breaking change to the contract bumps the major version.
 Releases are published from `cortadis-com/cortadis` by its `schemas-publish` workflow.
 
+## v0.26.0 - 2026-12-26
+
+- Merge pull request #341 from cortadis-com/nfm/work-deps ([cortadis@e54a26f](https://github.com/cortadis-com/cortadis/commit/e54a26fd3f34e40facd056ca62c0237cd088ed35))
+
 ## v0.25.0 - 2026-12-25
 
 - Merge pull request #335 from cortadis-com/nfm/work-claims ([cortadis@f2b3f7f](https://github.com/cortadis-com/cortadis/commit/f2b3f7fad1e897a7944de5f780b2bb9c7347b636))

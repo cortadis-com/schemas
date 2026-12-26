@@ -237,6 +237,19 @@
         ],
         "type": "object"
       },
+      "AddBlocker": {
+        "additionalProperties": false,
+        "properties": {
+          "blocker": {
+            "$ref": "#/components/schemas/RequestId",
+            "description": "The item it waits on: a request in a room you are in, which does not already\nwait on this one."
+          }
+        },
+        "required": [
+          "blocker"
+        ],
+        "type": "object"
+      },
       "AddChecklistItem": {
         "additionalProperties": false,
         "properties": {
@@ -667,6 +680,8 @@
               "links",
               "set_parent",
               "claim_item",
+              "blockers",
+              "next_item",
               "remember",
               "pin",
               "update_fact",
@@ -2245,6 +2260,47 @@
           "assignee_handle",
           "title",
           "overdue"
+        ],
+        "type": "object"
+      },
+      "Blocker": {
+        "description": "One item a request waits on.",
+        "properties": {
+          "hidden": {
+            "description": "True when it sits in a room the caller is not in: only `id` and `status` show.",
+            "type": "boolean"
+          },
+          "id": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "room": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoomId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/RequestStatus"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trust": {
+            "$ref": "#/components/schemas/Trust",
+            "description": "`untrusted` once a tainted session wrote any of its words."
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "trust"
         ],
         "type": "object"
       },
@@ -6695,7 +6751,7 @@
             "description": "The sub-item, for a child event."
           },
           "detail": {
-            "description": "The item's text for item events; the note given with a status change; the\nnext step for a handoff; the run's title for run events; what changed, for a\nsubmission; the reviewer's notes, for a review; the URL for link events; the sub-item's title, for a\nchild event (absent when the caller is not in the sub-item's room); for a decision on an approval\nitem, the item's text with ` - ` and the note after it when one came.",
+            "description": "The item's text for item events; the note given with a status change; the\nnext step for a handoff; the run's title for run events; what changed, for a\nsubmission; the reviewer's notes, for a review; the URL for link events; the sub-item's title, for a\nchild event (absent when the caller is not in the sub-item's room); for a decision on an approval\nitem, the item's text with ` - ` and the note after it when one came; for a\ndependency event, the blocker's ID.",
             "type": [
               "string",
               "null"
@@ -6772,7 +6828,7 @@
         "type": "object"
       },
       "RequestEventKind": {
-        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.\n- `submitted`: The assignee submitted the work for review, with evidence.\n- `approved`: The reviewer approved it: the request is done.\n- `sent_back`: The reviewer sent it back with notes.\n- `link_added`: A link added; `detail` is its URL.\n- `link_removed`: A link removed; `detail` is its URL.\n- `child_added`: A sub-item was made under it or moved under it.\n- `child_removed`: A sub-item was taken out of it or moved under another parent.\n- `child_handed_off`: A sub-item changed hands.\n- `child_finished`: A sub-item is done.\n- `item_approved`: A person approved an approval item.\n- `item_denied`: A person denied an approval item; it stays open.\n- `claimed`: A member claimed it; `from` had it, `to` holds the claim.\n- `claim_expired`: A claim ran out and the request was released; `from` held it, `directions` is\nthe system's draft, `detail` says where it went.",
+        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.\n- `submitted`: The assignee submitted the work for review, with evidence.\n- `approved`: The reviewer approved it: the request is done.\n- `sent_back`: The reviewer sent it back with notes.\n- `link_added`: A link added; `detail` is its URL.\n- `link_removed`: A link removed; `detail` is its URL.\n- `child_added`: A sub-item was made under it or moved under it.\n- `child_removed`: A sub-item was taken out of it or moved under another parent.\n- `child_handed_off`: A sub-item changed hands.\n- `child_finished`: A sub-item is done.\n- `item_approved`: A person approved an approval item.\n- `item_denied`: A person denied an approval item; it stays open.\n- `claimed`: A member claimed it; `from` had it, `to` holds the claim.\n- `claim_expired`: A claim ran out and the request was released; `from` held it, `directions` is\nthe system's draft, `detail` says where it went.\n- `blocker_added`: It waits on another item now; `detail` is the blocker's ID.\n- `blocker_removed`: It no longer waits on an item; `detail` is the blocker's ID.\n- `became_ready`: Every blocker is finished: it is ready. `detail` is the blocker whose finish or\nremoval made it so.\n- `became_blocked`: It waits on an unfinished blocker; `detail` is the blocker's ID.",
         "enum": [
           "created",
           "accepted",
@@ -6803,7 +6859,11 @@
           "item_approved",
           "item_denied",
           "claimed",
-          "claim_expired"
+          "claim_expired",
+          "blocker_added",
+          "blocker_removed",
+          "became_ready",
+          "became_blocked"
         ],
         "type": "string"
       },
@@ -6826,6 +6886,17 @@
           },
           "assignee_handle": {
             "type": "string"
+          },
+          "blocked": {
+            "description": "True while a blocker is still open or accepted: it is not ready to take.",
+            "type": "boolean"
+          },
+          "blocked_by": {
+            "description": "The items it waits on, oldest link first. It is ready once every one is finished\n(done, declined or cancelled). One in a room the caller is not in shows only its\nID and status.",
+            "items": {
+              "$ref": "#/components/schemas/Blocker"
+            },
+            "type": "array"
           },
           "blocking": {
             "type": "boolean"
@@ -7235,6 +7306,17 @@
           },
           "assignee_handle": {
             "type": "string"
+          },
+          "blocked": {
+            "description": "True while a blocker is still open or accepted: it is not ready to take.",
+            "type": "boolean"
+          },
+          "blocked_by": {
+            "description": "The items it waits on, oldest link first. It is ready once every one is finished\n(done, declined or cancelled). One in a room the caller is not in shows only its\nID and status.",
+            "items": {
+              "$ref": "#/components/schemas/Blocker"
+            },
+            "type": "array"
           },
           "blocking": {
             "type": "boolean"
@@ -9138,6 +9220,17 @@
           },
           "assignee_handle": {
             "type": "string"
+          },
+          "blocked": {
+            "description": "True while a blocker is still open or accepted: it is not ready to take.",
+            "type": "boolean"
+          },
+          "blocked_by": {
+            "description": "The items it waits on, oldest link first. It is ready once every one is finished\n(done, declined or cancelled). One in a room the caller is not in shows only its\nID and status.",
+            "items": {
+              "$ref": "#/components/schemas/Blocker"
+            },
+            "type": "array"
           },
           "blocking": {
             "type": "boolean"
@@ -16334,6 +16427,15 @@
               "format": "int64",
               "type": "integer"
             }
+          },
+          {
+            "description": "`true`: only ready work, open or accepted with every blocker finished. With\n`assignee=me&status=open&sort=due&limit=1` it is the next item to take.",
+            "in": "query",
+            "name": "ready",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -16374,7 +16476,7 @@
             ]
           }
         ],
-        "summary": "`GET /requests`: the caller's requests in rooms they are in, newest first, one page at\na time with counts per status. With `scope=rooms`, every request in those rooms.\n`project`, `assignee`, `due` and `status` narrow it; `sort` orders it.",
+        "summary": "`GET /requests`: the caller's requests in rooms they are in, newest first, one page at\na time with counts per status. With `scope=rooms`, every request in those rooms.\n`project`, `assignee`, `due`, `status` and `ready` narrow it; `sort` orders it.",
         "tags": [
           "requests"
         ]
@@ -16576,6 +16678,141 @@
           }
         ],
         "summary": "`GET /requests/:id/activity?before=&limit=`: the request's history, newest first.\nIts parties and the room's moderators may read it.",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
+    "/v1/requests/{id}/blockers": {
+      "post": {
+        "operationId": "addRequestBlocker",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddBlocker"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
+        "summary": "`POST /requests/:id/blockers`: make the request wait on another item. It is ready\nonce every blocker is finished. The caller works on the request, can post in its\nroom and is in the blocker's room. A blocker that already waits on the request,\ndirectly or through others, is refused (409 `deadlock`) with the chain named.",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
+    "/v1/requests/{id}/blockers/{blocker}": {
+      "delete": {
+        "operationId": "removeRequestBlocker",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          },
+          {
+            "description": "The item it waits on.",
+            "in": "path",
+            "name": "blocker",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
+        "summary": "`DELETE /requests/:id/blockers/:blocker`: stop the request waiting on an item.",
         "tags": [
           "requests"
         ]
