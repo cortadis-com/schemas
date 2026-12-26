@@ -682,6 +682,7 @@
               "claim_item",
               "blockers",
               "next_item",
+              "report_usage",
               "remember",
               "pin",
               "update_fact",
@@ -3029,6 +3030,17 @@
             "default": false,
             "description": "True only if you cannot continue until it is done.",
             "type": "boolean"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SetBudget"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A budget for its agent runs, in tokens, minutes or both. Only a person sets one."
           },
           "checklist": {
             "default": [],
@@ -6619,6 +6631,20 @@
         ],
         "type": "object"
       },
+      "ReportUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "tokens": {
+            "description": "The tokens the run used so far, as its harness counts them: a total, not an\nincrement. Leave a run unreported when the harness cannot tell; it then counts as\nunknown, never as zero.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tokens"
+        ],
+        "type": "object"
+      },
       "RequestActivity": {
         "description": "One page of a request's history, newest first.",
         "properties": {
@@ -6640,6 +6666,44 @@
         "required": [
           "events"
         ],
+        "type": "object"
+      },
+      "RequestBudget": {
+        "description": "A request's budget and where it stands.",
+        "properties": {
+          "exceeded_at": {
+            "description": "When its runs reached all of it. While set, new runs are refused until a person\nraises or clears the budget.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "minutes": {
+            "description": "At most this many minutes of run time across its runs.",
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "tokens": {
+            "description": "At most this many tokens across its runs.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "warned_at": {
+            "description": "When its runs reached 80% of it, if they have since it was last set.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "RequestClaim": {
@@ -6673,6 +6737,39 @@
           "claimed_at",
           "expires_at",
           "lease_seconds"
+        ],
+        "type": "object"
+      },
+      "RequestCost": {
+        "description": "What a request's runs cost, summed. Runs without token use count in `unknown_runs`,\nnot as zero, so `tokens` is a floor when that is above 0.",
+        "properties": {
+          "runs": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seconds": {
+            "description": "Run time of the finished runs, in seconds.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "tokens": {
+            "description": "Tokens of the runs that reported them.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "unknown_runs": {
+            "description": "Runs that have not reported tokens.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "runs",
+          "seconds",
+          "tokens",
+          "unknown_runs"
         ],
         "type": "object"
       },
@@ -6828,7 +6925,7 @@
         "type": "object"
       },
       "RequestEventKind": {
-        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.\n- `submitted`: The assignee submitted the work for review, with evidence.\n- `approved`: The reviewer approved it: the request is done.\n- `sent_back`: The reviewer sent it back with notes.\n- `link_added`: A link added; `detail` is its URL.\n- `link_removed`: A link removed; `detail` is its URL.\n- `child_added`: A sub-item was made under it or moved under it.\n- `child_removed`: A sub-item was taken out of it or moved under another parent.\n- `child_handed_off`: A sub-item changed hands.\n- `child_finished`: A sub-item is done.\n- `item_approved`: A person approved an approval item.\n- `item_denied`: A person denied an approval item; it stays open.\n- `claimed`: A member claimed it; `from` had it, `to` holds the claim.\n- `claim_expired`: A claim ran out and the request was released; `from` held it, `directions` is\nthe system's draft, `detail` says where it went.\n- `blocker_added`: It waits on another item now; `detail` is the blocker's ID.\n- `blocker_removed`: It no longer waits on an item; `detail` is the blocker's ID.\n- `became_ready`: Every blocker is finished: it is ready. `detail` is the blocker whose finish or\nremoval made it so.\n- `became_blocked`: It waits on an unfinished blocker; `detail` is the blocker's ID.",
+        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.\n- `submitted`: The assignee submitted the work for review, with evidence.\n- `approved`: The reviewer approved it: the request is done.\n- `sent_back`: The reviewer sent it back with notes.\n- `link_added`: A link added; `detail` is its URL.\n- `link_removed`: A link removed; `detail` is its URL.\n- `child_added`: A sub-item was made under it or moved under it.\n- `child_removed`: A sub-item was taken out of it or moved under another parent.\n- `child_handed_off`: A sub-item changed hands.\n- `child_finished`: A sub-item is done.\n- `item_approved`: A person approved an approval item.\n- `item_denied`: A person denied an approval item; it stays open.\n- `claimed`: A member claimed it; `from` had it, `to` holds the claim.\n- `claim_expired`: A claim ran out and the request was released; `from` held it, `directions` is\nthe system's draft, `detail` says where it went.\n- `blocker_added`: It waits on another item now; `detail` is the blocker's ID.\n- `blocker_removed`: It no longer waits on an item; `detail` is the blocker's ID.\n- `became_ready`: Every blocker is finished: it is ready. `detail` is the blocker whose finish or\nremoval made it so.\n- `became_blocked`: It waits on an unfinished blocker; `detail` is the blocker's ID.\n- `budget_changed`: A person set, raised or cleared its budget; `detail` is the new budget. Over\nbudget, this is the approval that lets new runs start again.\n- `budget_warning`: Its runs reached 80% of a budget; `detail` says how much is spent.\n- `budget_exceeded`: Its runs reached the budget; `detail` says how much is spent. New runs wait for a\nperson to raise or clear the budget.",
         "enum": [
           "created",
           "accepted",
@@ -6863,7 +6960,10 @@
           "blocker_added",
           "blocker_removed",
           "became_ready",
-          "became_blocked"
+          "became_blocked",
+          "budget_changed",
+          "budget_warning",
+          "budget_exceeded"
         ],
         "type": "string"
       },
@@ -6901,6 +7001,17 @@
           "blocking": {
             "type": "boolean"
           },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestBudget"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its budget, when it has one."
+          },
           "checklist": {
             "description": "What the work is made of, in order.",
             "items": {
@@ -6925,6 +7036,10 @@
               }
             ],
             "description": "The live claim on it, while it is open or accepted."
+          },
+          "cost": {
+            "$ref": "#/components/schemas/RequestCost",
+            "description": "What its runs cost so far, summed from `runs`."
           },
           "created_at": {
             "format": "date-time",
@@ -7100,6 +7215,7 @@
           "runs",
           "acceptance",
           "links",
+          "cost",
           "room_name"
         ],
         "type": "object"
@@ -7162,6 +7278,10 @@
       },
       "RequestList": {
         "properties": {
+          "cost": {
+            "$ref": "#/components/schemas/RequestCost",
+            "description": "What the runs of every request the filters match cost (`status` included),\nacross every page: the sum for a project or board."
+          },
           "counts": {
             "$ref": "#/components/schemas/RequestCounts",
             "description": "How many requests the filters match in each status, across every page and\nwhatever `status` says."
@@ -7182,7 +7302,8 @@
         },
         "required": [
           "requests",
-          "counts"
+          "counts",
+          "cost"
         ],
         "type": "object"
       },
@@ -7233,6 +7354,14 @@
               "null"
             ]
           },
+          "seconds": {
+            "description": "How long it ran, in whole seconds, once finished; `null` while it runs.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "started_at": {
             "format": "date-time",
             "type": "string"
@@ -7253,6 +7382,14 @@
           },
           "title": {
             "type": "string"
+          },
+          "tokens": {
+            "description": "The tokens it used, as its harness reported them; `null` when unknown (never\ncounted as zero).",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
@@ -7260,7 +7397,9 @@
           "agent",
           "title",
           "status",
-          "started_at"
+          "started_at",
+          "seconds",
+          "tokens"
         ],
         "type": "object"
       },
@@ -7321,6 +7460,17 @@
           "blocking": {
             "type": "boolean"
           },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestBudget"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its budget, when it has one."
+          },
           "checklist": {
             "description": "What the work is made of, in order.",
             "items": {
@@ -7345,6 +7495,10 @@
               }
             ],
             "description": "The live claim on it, while it is open or accepted."
+          },
+          "cost": {
+            "$ref": "#/components/schemas/RequestCost",
+            "description": "What its runs cost so far, summed from `runs`."
           },
           "created_at": {
             "format": "date-time",
@@ -7515,7 +7669,8 @@
           "progress",
           "runs",
           "acceptance",
-          "links"
+          "links",
+          "cost"
         ],
         "type": "object"
       },
@@ -8180,6 +8335,28 @@
         },
         "type": "object"
       },
+      "SetBudget": {
+        "additionalProperties": false,
+        "properties": {
+          "minutes": {
+            "description": "At most this many minutes of run time across its runs; `null` or left out for no\ntime limit.",
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "tokens": {
+            "description": "At most this many tokens across its runs; `null` or left out for no token limit.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "SetClaimRelease": {
         "additionalProperties": false,
         "properties": {
@@ -8707,6 +8884,14 @@
           },
           "title": {
             "type": "string"
+          },
+          "tokens": {
+            "description": "The tokens it used, once reported (`PATCH /tasks/:id`); absent while unknown.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
@@ -8776,6 +8961,14 @@
           },
           "title": {
             "type": "string"
+          },
+          "tokens": {
+            "description": "The tokens it used, once reported (`PATCH /tasks/:id`); absent while unknown.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
@@ -9235,6 +9428,17 @@
           "blocking": {
             "type": "boolean"
           },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestBudget"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its budget, when it has one."
+          },
           "checklist": {
             "description": "What the work is made of, in order.",
             "items": {
@@ -9259,6 +9463,10 @@
               }
             ],
             "description": "The live claim on it, while it is open or accepted."
+          },
+          "cost": {
+            "$ref": "#/components/schemas/RequestCost",
+            "description": "What its runs cost so far, summed from `runs`."
           },
           "created_at": {
             "format": "date-time",
@@ -9447,7 +9655,8 @@
           "progress",
           "runs",
           "acceptance",
-          "links"
+          "links",
+          "cost"
         ],
         "type": "object"
       },
@@ -16818,6 +17027,74 @@
         ]
       }
     },
+    "/v1/requests/{id}/budget": {
+      "put": {
+        "operationId": "setRequestBudget",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetBudget"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
+        "summary": "`PUT /requests/:id/budget`: set, raise or clear (both limits `null`) the budget of a\nrequest's agent runs. Only a person may: its requester, its assignee or a moderator\nof the room. At 80% of either limit the history records `budget_warning`, at 100%\n`budget_exceeded`, and a new run linked to it is refused (`409`) until a person sets\nthe budget again: that is the approval for more work.",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
     "/v1/requests/{id}/checklist": {
       "post": {
         "operationId": "addChecklistItem",
@@ -19318,6 +19595,56 @@
           }
         },
         "summary": "Get task",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "patch": {
+        "operationId": "reportTaskUsage",
+        "parameters": [
+          {
+            "description": "The task.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportUsage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`PATCH /tasks/:id`: report a run's token use. The run's agent may, or a person who\nmay write in its room. For a run linked to a request this counts against the\nrequest's budget, warning at 80% and stopping new runs at 100%.",
         "tags": [
           "tasks"
         ]

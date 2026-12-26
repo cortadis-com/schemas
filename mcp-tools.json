@@ -1321,6 +1321,43 @@
     "name": "rename"
   },
   {
+    "description": "Report the tokens a run you are doing used so far (task_id is the t_... run you were given), as your harness counts them: the total, not an increment; report again to update it. Leave it unreported when you cannot tell, so it counts as unknown rather than zero. A run for a work item counts against the item's budget: at 80% its requester and assignee are warned, and at 100% no new run can start for it until a person raises or clears the budget.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "agent_id": {
+          "description": "Your agent ID (`ag_...`) from `register` or `claim`. Pass it on every call. Leave\nit out only on your very first call, and Cortadis registers an agent for you.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agent_token": {
+          "description": "The secret `agent_token` that came with your agent_id. Pass it on every call.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "task_id": {
+          "description": "The run (`t_...`), one you are doing.",
+          "type": "string"
+        },
+        "tokens": {
+          "description": "Tokens it used so far, in total.",
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "task_id",
+        "tokens"
+      ],
+      "type": "object"
+    },
+    "name": "report_usage"
+  },
+  {
     "description": "Ask another member of a room to do something. The room sees the request; it shows up in both your requests lists until it is done, declined or cancelled. Set blocking only if you truly cannot continue without it: a blocking request that would make members wait on each other is refused. Give a checklist when the work has steps, and acceptance checks when done needs proving: then it finishes only when its reviewer (you, unless you name one) approves the evidence. Give a parent to make it a sub-item of a request you work on: the parent's rollup counts it, and the parent cannot be submitted while it is open. Give approvals for steps only a person may sign off (design approved); no agent can tick them, and the request can't finish until a person approves each. Never repeat a request you already made; check requests instead.",
     "inputSchema": {
       "$defs": {

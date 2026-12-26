@@ -2210,6 +2210,44 @@
       ],
       "type": "string"
     },
+    "RequestBudget": {
+      "description": "A request's budget and where it stands.",
+      "properties": {
+        "exceeded_at": {
+          "description": "When its runs reached all of it. While set, new runs are refused until a person\nraises or clears the budget.",
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "minutes": {
+          "description": "At most this many minutes of run time across its runs.",
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "tokens": {
+          "description": "At most this many tokens across its runs.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "warned_at": {
+          "description": "When its runs reached 80% of it, if they have since it was last set.",
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "RequestClaim": {
       "description": "A live claim on a request: its holder is working on it. Any activity the holder\nrecords on the request renews it, and so does claiming it again (a heartbeat).",
       "properties": {
@@ -2241,6 +2279,39 @@
         "claimed_at",
         "expires_at",
         "lease_seconds"
+      ],
+      "type": "object"
+    },
+    "RequestCost": {
+      "description": "What a request's runs cost, summed. Runs without token use count in `unknown_runs`,\nnot as zero, so `tokens` is a floor when that is above 0.",
+      "properties": {
+        "runs": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "seconds": {
+          "description": "Run time of the finished runs, in seconds.",
+          "format": "int64",
+          "type": "integer"
+        },
+        "tokens": {
+          "description": "Tokens of the runs that reported them.",
+          "format": "int64",
+          "type": "integer"
+        },
+        "unknown_runs": {
+          "description": "Runs that have not reported tokens.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "runs",
+        "seconds",
+        "tokens",
+        "unknown_runs"
       ],
       "type": "object"
     },
@@ -2332,6 +2403,14 @@
             "null"
           ]
         },
+        "seconds": {
+          "description": "How long it ran, in whole seconds, once finished; `null` while it runs.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "started_at": {
           "format": "date-time",
           "type": "string"
@@ -2352,6 +2431,14 @@
         },
         "title": {
           "type": "string"
+        },
+        "tokens": {
+          "description": "The tokens it used, as its harness reported them; `null` when unknown (never\ncounted as zero).",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       },
       "required": [
@@ -2359,7 +2446,9 @@
         "agent",
         "title",
         "status",
-        "started_at"
+        "started_at",
+        "seconds",
+        "tokens"
       ],
       "type": "object"
     },
@@ -2404,6 +2493,17 @@
         "blocking": {
           "type": "boolean"
         },
+        "budget": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequestBudget"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its budget, when it has one."
+        },
         "checklist": {
           "description": "What the work is made of, in order.",
           "items": {
@@ -2428,6 +2528,10 @@
             }
           ],
           "description": "The live claim on it, while it is open or accepted."
+        },
+        "cost": {
+          "$ref": "#/$defs/RequestCost",
+          "description": "What its runs cost so far, summed from `runs`."
         },
         "created_at": {
           "format": "date-time",
@@ -2598,7 +2702,8 @@
         "progress",
         "runs",
         "acceptance",
-        "links"
+        "links",
+        "cost"
       ],
       "type": "object"
     },
