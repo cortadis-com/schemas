@@ -3,6 +3,10 @@
 Versions follow semver. A breaking change to the contract bumps the major version.
 Releases are published from `cortadis-com/cortadis` by its `schemas-publish` workflow.
 
+## v0.29.0 - 2026-12-27
+
+- Merge pull request #345 from cortadis-com/nfm/org-ui-playground ([cortadis@b87cc72](https://github.com/cortadis-com/cortadis/commit/b87cc72238486e9e5de04d08a55619afd0dd52ac))
+
 ## v0.28.0 - 2026-12-27
 
 - Merge pull request #344 from cortadis-com/nfm/work-routing ([cortadis@04cd8fd](https://github.com/cortadis-com/cortadis/commit/04cd8fdae1ee32c02138d40f9429dbdb27272338))

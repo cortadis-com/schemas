@@ -4316,6 +4316,23 @@
         ],
         "type": "object"
       },
+      "HandleAvailability": {
+        "description": "Whether a handle is free.",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "handle": {
+            "description": "The handle as it would be stored (`@acme`).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "handle",
+          "available"
+        ],
+        "type": "object"
+      },
       "Handoff": {
         "description": "The latest handoff of a request, as its new assignee reads it.",
         "properties": {
@@ -5803,12 +5820,37 @@
         "type": "object"
       },
       "OrgDetail": {
+        "description": "An org with its icon and everyone in it.",
         "properties": {
+          "glyph": {
+            "description": "A stock mark in place of the initial. Null when the org has none.",
+            "enum": [
+              "buildings",
+              "rocket",
+              "leaf",
+              "bolt",
+              "code",
+              "planet",
+              "cup",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "handle": {
             "type": "string"
           },
           "id": {
             "type": "string"
+          },
+          "image": {
+            "description": "The uploaded image, as a path on this API (`/v1/orgs/{id}/icon?v=...`) that members\nload with their session. Null when the org has none.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "members": {
             "items": {
@@ -5824,6 +5866,8 @@
           "id",
           "handle",
           "name",
+          "glyph",
+          "image",
           "members"
         ],
         "type": "object"
@@ -6022,12 +6066,37 @@
         "type": "object"
       },
       "OrgView": {
+        "description": "An org you belong to, with your role in it and its icon.",
         "properties": {
+          "glyph": {
+            "description": "A stock mark in place of the initial. Null when the org has none.",
+            "enum": [
+              "buildings",
+              "rocket",
+              "leaf",
+              "bolt",
+              "code",
+              "planet",
+              "cup",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "handle": {
             "type": "string"
           },
           "id": {
             "type": "string"
+          },
+          "image": {
+            "description": "The uploaded image, as a path on this API (`/v1/orgs/{id}/icon?v=...`) that members\nload with their session. Null when the org has none.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "name": {
             "type": "string"
@@ -6045,7 +6114,9 @@
           "id",
           "handle",
           "name",
-          "role"
+          "role",
+          "glyph",
+          "image"
         ],
         "type": "object"
       },
@@ -8608,6 +8679,30 @@
         "required": [
           "claim_release"
         ],
+        "type": "object"
+      },
+      "SetOrgGlyph": {
+        "additionalProperties": false,
+        "properties": {
+          "glyph": {
+            "default": null,
+            "description": "One of the stock glyphs, or null (or left out) for the org's initial.",
+            "enum": [
+              "buildings",
+              "rocket",
+              "leaf",
+              "bolt",
+              "code",
+              "planet",
+              "cup",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "SetParent": {
@@ -13633,6 +13728,48 @@
         ]
       }
     },
+    "/v1/handles/check": {
+      "get": {
+        "operationId": "checkHandle",
+        "parameters": [
+          {
+            "description": "The handle to check, with or without its `@`.",
+            "in": "query",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandleAvailability"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Whether a new org could take this handle. A malformed handle is a 400 that says why.",
+        "tags": [
+          "orgs"
+        ]
+      }
+    },
     "/v1/inbox": {
       "get": {
         "operationId": "listInbox",
@@ -15398,6 +15535,227 @@
         ]
       }
     },
+    "/v1/orgs/{id}/glyph": {
+      "put": {
+        "operationId": "setOrgGlyph",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetOrgGlyph"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgDetail"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Set org glyph",
+        "tags": [
+          "orgs"
+        ]
+      }
+    },
+    "/v1/orgs/{id}/icon": {
+      "delete": {
+        "operationId": "clearOrgImage",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgDetail"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Clear org image",
+        "tags": [
+          "orgs"
+        ]
+      },
+      "get": {
+        "operationId": "getOrgImage",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The image: PNG, JPEG or WebP."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The org has no image, or you are not in it."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "The org's image, for its members. Load it from the org's `image` path.",
+        "tags": [
+          "orgs"
+        ]
+      },
+      "put": {
+        "operationId": "setOrgImage",
+        "parameters": [
+          {
+            "description": "The org (`org_...`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "description": "The image bytes.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgDetail"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "Upload the org's image as the raw request body. PNG, JPEG or WebP, checked by its\nbytes; SVG is refused. At most 2 MB; a larger body is refused with 413 before it is\nread. Owners and admins.",
+        "tags": [
+          "orgs"
+        ]
+      }
+    },
     "/v1/orgs/{id}/invites": {
       "get": {
         "operationId": "listOrgInvites",
@@ -16449,6 +16807,17 @@
     "/v1/projects": {
       "get": {
         "operationId": "listProjects",
+        "parameters": [
+          {
+            "description": "`personal` for what no org of yours owns, or an org id (`org_...`) you are in for\nwhat that org owns. Left out, everything.",
+            "in": "query",
+            "name": "context",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -18381,6 +18750,17 @@
     "/v1/rooms": {
       "get": {
         "operationId": "listRooms",
+        "parameters": [
+          {
+            "description": "`personal` for what no org of yours owns, or an org id (`org_...`) you are in for\nwhat that org owns. Left out, everything.",
+            "in": "query",
+            "name": "context",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
