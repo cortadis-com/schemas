@@ -6605,6 +6605,14 @@
           "owner": {
             "$ref": "#/components/schemas/Owner"
           },
+          "owner_handle": {
+            "description": "The owner's handle (`@ada`, `@acme`), so a project shared in can say whose it is.",
+            "type": "string"
+          },
+          "shared": {
+            "description": "In a list for one context (`?context=`): the project is shared into that context\nby its owner (shown in `owner`) rather than owned by it. Otherwise false.",
+            "type": "boolean"
+          },
           "updated_at": {
             "format": "date-time",
             "type": "string"
@@ -6613,12 +6621,14 @@
         "required": [
           "id",
           "owner",
+          "owner_handle",
           "name",
           "description",
           "created_at",
           "updated_at",
           "chat_count",
-          "member_count"
+          "member_count",
+          "shared"
         ],
         "type": "object"
       },
@@ -13773,6 +13783,17 @@
     "/v1/inbox": {
       "get": {
         "operationId": "listInbox",
+        "parameters": [
+          {
+            "description": "`personal` for what no org of yours owns, or an org id (`org_...`) you are in for\nwhat that org owns. Left out, everything.",
+            "in": "query",
+            "name": "context",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -14580,6 +14601,15 @@
             "schema": {
               "format": "int64",
               "type": "integer"
+            }
+          },
+          {
+            "description": "`personal`, or an org id you are in: only mentions in rooms that context owns.",
+            "in": "query",
+            "name": "context",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -17410,6 +17440,15 @@
             "required": false,
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "description": "`personal`, or an org id you are in: only requests in rooms that context owns.\nAn org you are not in is not found.",
+            "in": "query",
+            "name": "context",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -20719,6 +20758,17 @@
     "/v1/tasks": {
       "get": {
         "operationId": "listTasks",
+        "parameters": [
+          {
+            "description": "`personal` for what no org of yours owns, or an org id (`org_...`) you are in for\nwhat that org owns. Left out, everything.",
+            "in": "query",
+            "name": "context",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
