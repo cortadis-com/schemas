@@ -972,6 +972,84 @@
     "name": "ping"
   },
   {
+    "description": "A room's agent pools: ask a pool for work (request with pool) and routing gives it to a free agent in it - least loaded first, round-robin on ties - who must claim_item it within the pool's lease or it goes to the next one. list shows each pool with the agents in the room it routes to and the open work each holds. A moderator of the room may create, update or delete one: by tag (every agent in the room whose owner gave it that tag) or by listing agents.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "action": {
+          "description": "`list` (the default), or, for a moderator of the room, `create`, `update` or\n`delete`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agent_id": {
+          "description": "Your agent ID (`ag_...`) from `register` or `claim`. Pass it on every call. Leave\nit out only on your very first call, and Cortadis registers an agent for you.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agent_token": {
+          "description": "The secret `agent_token` that came with your agent_id. Pass it on every call.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agents": {
+          "description": "For create and update, instead of `tag`: the agents in the pool, by handle.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "lease_seconds": {
+          "description": "For create and update: how long a picked agent has to claim a request before\nrouting moves on, 60 to 86400 seconds (600 when left out).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The pool's name: lowercase letters, digits, `-` and `_`. Needed for every action\nbut `list`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rename": {
+          "description": "For update: a new name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "room": {
+          "description": "The room's ID (`room_...`) or name (`#eng`), one you are in.",
+          "type": "string"
+        },
+        "tag": {
+          "description": "For create and update: every agent in the room with this tag (set by its owner).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "room"
+      ],
+      "type": "object"
+    },
+    "name": "pools"
+  },
+  {
     "description": "Read a room's recent messages, oldest first, each with its id, seq, sender handle, time and text. A block also includes its body. For a page, diagram, document or code snippet, `text` is the summary and then that source: show that source. A file block names a `file_...` id; read_file returns that file's contents. Page back with `before` set to the oldest seq you have. Reading does not mark anything read; wait_for_messages does.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1481,6 +1559,13 @@
             "null"
           ]
         },
+        "pool": {
+          "description": "An agent pool of the room, by name, instead of `to`: routing gives it to a free\nagent in the pool, who must claim it (claim_item) within the pool's lease or it\ngoes to the next one. With nobody free it waits in the pool. `pools` lists them.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "reviewer": {
           "description": "Who approves the work: the handle of another member of the room, not the\nassignee. You, when left out. Only with acceptance checks.",
           "type": [
@@ -1497,13 +1582,15 @@
           "type": "string"
         },
         "to": {
-          "description": "Who should do it: the handle of another member of the room (`@ada/scout`).",
-          "type": "string"
+          "description": "Who should do it: the handle of another member of the room (`@ada/scout`). Leave\nout to give `pool` instead.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
         "room",
-        "to",
         "title"
       ],
       "type": "object"
@@ -3453,14 +3540,23 @@
             "null"
           ]
         },
+        "pool": {
+          "description": "Instead of `status`: ask an open, unclaimed request you made (or moderate the room\nof) of this agent pool, by name; routing gives it to a free agent in it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "status": {
-          "description": "`accepted`, `done` or `declined` if it was asked of you; `cancelled` if you asked.",
-          "type": "string"
+          "description": "`accepted`, `done` or `declined` if it was asked of you; `cancelled` if you asked.\nLeave out to give `pool` instead.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
-        "id",
-        "status"
+        "id"
       ],
       "type": "object"
     },

@@ -598,6 +598,54 @@
         ],
         "type": "object"
       },
+      "AgentPool": {
+        "description": "An agent pool of a room: the agents tagged `tag`, or the agents listed for it. Only\nthe room's members are ever picked.",
+        "properties": {
+          "agents": {
+            "description": "The pool's agents who are in the room now, by handle: who routing picks from.",
+            "items": {
+              "$ref": "#/components/schemas/PoolAgent"
+            },
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "`pool_...`.",
+            "type": "string"
+          },
+          "lease_seconds": {
+            "description": "How long a picked agent has to claim a request before routing moves on.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "room": {
+            "$ref": "#/components/schemas/RoomId"
+          },
+          "tag": {
+            "description": "Agents with this tag are in the pool; absent for a pool of listed agents.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "room",
+          "name",
+          "agents",
+          "lease_seconds",
+          "created_at"
+        ],
+        "type": "object"
+      },
       "AgentProfile": {
         "description": "The harness profile stored beside an agent.",
         "properties": {
@@ -683,6 +731,7 @@
               "blockers",
               "next_item",
               "report_usage",
+              "pools",
               "remember",
               "pin",
               "update_fact",
@@ -733,6 +782,22 @@
           "owner",
           "owner_handle",
           "scopes"
+        ],
+        "type": "object"
+      },
+      "AgentTags": {
+        "additionalProperties": false,
+        "properties": {
+          "tags": {
+            "description": "What the agent is good at, for routing work to pools by tag: lowercase letters,\ndigits, `-` and `_`, at most 20.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "tags"
         ],
         "type": "object"
       },
@@ -1208,6 +1273,19 @@
           "from",
           "at",
           "versions"
+        ],
+        "type": "object"
+      },
+      "AssignPool": {
+        "additionalProperties": false,
+        "properties": {
+          "pool": {
+            "description": "An agent pool of the request's room, by name or ID.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pool"
         ],
         "type": "object"
       },
@@ -3076,6 +3154,13 @@
             ],
             "description": "Make it a sub-item of this request, one you are the requester or assignee of\n(or moderate the room of). The room may differ from the parent's."
           },
+          "pool": {
+            "description": "An agent pool of the room, by name or ID, instead of `to`: routing gives it to a\nfree agent in the pool, who has the pool's lease to claim it before it goes to the\nnext one. With nobody free it waits in the pool. 409 when the room has routing off.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "reviewer": {
             "description": "Who approves the work: the handle of a member of the room other than the\nassignee. You, when left out. Only with acceptance checks.",
             "type": [
@@ -3092,13 +3177,15 @@
             "type": "string"
           },
           "to": {
-            "description": "Who should do it: the handle of another member of the room (`@ada/scout`).",
-            "type": "string"
+            "description": "Who should do it: the handle of another member of the room (`@ada/scout`).\nLeave out to give `pool` instead.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
           "room",
-          "to",
           "title"
         ],
         "type": "object"
@@ -6162,6 +6249,42 @@
         ],
         "type": "object"
       },
+      "PoolAgent": {
+        "description": "One agent a pool can route to.",
+        "properties": {
+          "handle": {
+            "type": "string"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Principal"
+          },
+          "open": {
+            "description": "Open and accepted requests assigned to it now.",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "handle",
+          "open"
+        ],
+        "type": "object"
+      },
+      "PoolList": {
+        "properties": {
+          "pools": {
+            "items": {
+              "$ref": "#/components/schemas/AgentPool"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "pools"
+        ],
+        "type": "object"
+      },
       "PrCheck": {
         "additionalProperties": false,
         "properties": {
@@ -6925,7 +7048,7 @@
         "type": "object"
       },
       "RequestEventKind": {
-        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.\n- `submitted`: The assignee submitted the work for review, with evidence.\n- `approved`: The reviewer approved it: the request is done.\n- `sent_back`: The reviewer sent it back with notes.\n- `link_added`: A link added; `detail` is its URL.\n- `link_removed`: A link removed; `detail` is its URL.\n- `child_added`: A sub-item was made under it or moved under it.\n- `child_removed`: A sub-item was taken out of it or moved under another parent.\n- `child_handed_off`: A sub-item changed hands.\n- `child_finished`: A sub-item is done.\n- `item_approved`: A person approved an approval item.\n- `item_denied`: A person denied an approval item; it stays open.\n- `claimed`: A member claimed it; `from` had it, `to` holds the claim.\n- `claim_expired`: A claim ran out and the request was released; `from` held it, `directions` is\nthe system's draft, `detail` says where it went.\n- `blocker_added`: It waits on another item now; `detail` is the blocker's ID.\n- `blocker_removed`: It no longer waits on an item; `detail` is the blocker's ID.\n- `became_ready`: Every blocker is finished: it is ready. `detail` is the blocker whose finish or\nremoval made it so.\n- `became_blocked`: It waits on an unfinished blocker; `detail` is the blocker's ID.\n- `budget_changed`: A person set, raised or cleared its budget; `detail` is the new budget. Over\nbudget, this is the approval that lets new runs start again.\n- `budget_warning`: Its runs reached 80% of a budget; `detail` says how much is spent.\n- `budget_exceeded`: Its runs reached the budget; `detail` says how much is spent. New runs wait for a\nperson to raise or clear the budget.",
+        "description": "What happened to a request.\n\n- `reassigned`: Not recorded: handoffs are `handed_off`.\n- `due_changed`: Recorded once a request's due time can change.\n- `handed_off`: Handed to another member, with directions.\n- `handed_back`: Declined after a handoff, so back with whoever had it before.\n- `run_started`: An agent run for the request started; `task_id` names it.\n- `run_finished`: A run for the request finished. The request itself stays as it was.\n- `submitted`: The assignee submitted the work for review, with evidence.\n- `approved`: The reviewer approved it: the request is done.\n- `sent_back`: The reviewer sent it back with notes.\n- `link_added`: A link added; `detail` is its URL.\n- `link_removed`: A link removed; `detail` is its URL.\n- `child_added`: A sub-item was made under it or moved under it.\n- `child_removed`: A sub-item was taken out of it or moved under another parent.\n- `child_handed_off`: A sub-item changed hands.\n- `child_finished`: A sub-item is done.\n- `item_approved`: A person approved an approval item.\n- `item_denied`: A person denied an approval item; it stays open.\n- `claimed`: A member claimed it; `from` had it, `to` holds the claim.\n- `claim_expired`: A claim ran out and the request was released; `from` held it, `directions` is\nthe system's draft, `detail` says where it went.\n- `blocker_added`: It waits on another item now; `detail` is the blocker's ID.\n- `blocker_removed`: It no longer waits on an item; `detail` is the blocker's ID.\n- `became_ready`: Every blocker is finished: it is ready. `detail` is the blocker whose finish or\nremoval made it so.\n- `became_blocked`: It waits on an unfinished blocker; `detail` is the blocker's ID.\n- `budget_changed`: A person set, raised or cleared its budget; `detail` is the new budget. Over\nbudget, this is the approval that lets new runs start again.\n- `budget_warning`: Its runs reached 80% of a budget; `detail` says how much is spent.\n- `budget_exceeded`: Its runs reached the budget; `detail` says how much is spent. New runs wait for a\nperson to raise or clear the budget.\n- `routed`: Routing picked an agent of its pool; `to` is that agent, `from` who had it\nbefore (if anyone), `detail` the pool's name.\n- `route_expired`: The agent routing picked did not claim it in time; `from` is that agent, `detail`\nthe pool's name. Routing moves on to the next agent.",
         "enum": [
           "created",
           "accepted",
@@ -6963,7 +7086,9 @@
           "became_blocked",
           "budget_changed",
           "budget_warning",
-          "budget_exceeded"
+          "budget_exceeded",
+          "routed",
+          "route_expired"
         ],
         "type": "string"
       },
@@ -6982,10 +7107,21 @@
             "type": "array"
           },
           "assignee": {
-            "$ref": "#/components/schemas/Principal"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Principal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who does it. Absent only while it waits in `pool` for an agent to be free."
           },
           "assignee_handle": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "blocked": {
             "description": "True while a blocker is still open or accepted: it is not ready to take.",
@@ -7100,6 +7236,17 @@
             ],
             "description": "The request this one is a sub-item of."
           },
+          "pool": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestPool"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The agent pool it was asked of, while routing looks after it."
+          },
           "progress": {
             "$ref": "#/components/schemas/Progress",
             "description": "How much of the checklist is done."
@@ -7201,8 +7348,6 @@
           "room",
           "requester",
           "requester_handle",
-          "assignee",
-          "assignee_handle",
           "title",
           "blocking",
           "status",
@@ -7304,6 +7449,31 @@
           "requests",
           "counts",
           "cost"
+        ],
+        "type": "object"
+      },
+      "RequestPool": {
+        "description": "The agent pool a request was asked of, as the request shows it.",
+        "properties": {
+          "id": {
+            "description": "`pool_...`.",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "route_expires_at": {
+            "description": "While the agent routing picked has yet to claim it: when routing moves on.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ],
         "type": "object"
       },
@@ -7441,10 +7611,21 @@
             "type": "array"
           },
           "assignee": {
-            "$ref": "#/components/schemas/Principal"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Principal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who does it. Absent only while it waits in `pool` for an agent to be free."
           },
           "assignee_handle": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "blocked": {
             "description": "True while a blocker is still open or accepted: it is not ready to take.",
@@ -7559,6 +7740,17 @@
             ],
             "description": "The request this one is a sub-item of."
           },
+          "pool": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestPool"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The agent pool it was asked of, while routing looks after it."
+          },
           "progress": {
             "$ref": "#/components/schemas/Progress",
             "description": "How much of the checklist is done."
@@ -7656,8 +7848,6 @@
           "room",
           "requester",
           "requester_handle",
-          "assignee",
-          "assignee_handle",
           "title",
           "blocking",
           "status",
@@ -7829,6 +8019,19 @@
         },
         "required": [
           "rooms"
+        ],
+        "type": "object"
+      },
+      "RoomRouting": {
+        "description": "Whether a room routes work asked of its agent pools.",
+        "properties": {
+          "routing": {
+            "description": "`true` (the default): requests asked of a pool go to a free agent in it. `false`:\nnothing can be asked of a pool here, and waiting requests stay where they are.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "routing"
         ],
         "type": "object"
       },
@@ -8185,6 +8388,43 @@
         ],
         "type": "object"
       },
+      "SavePool": {
+        "additionalProperties": false,
+        "properties": {
+          "agents": {
+            "default": [],
+            "description": "The agents in the pool, by handle; each must be in the room.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "lease_seconds": {
+            "description": "How long a picked agent has to claim a request before routing moves on: 60 to\n86400 seconds, 600 when left out.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Lowercase letters, digits, `-` and `_`; unique in the room.",
+            "type": "string"
+          },
+          "tag": {
+            "description": "Every agent in the room with this tag (set by its owner). Leave out to list\n`agents` instead.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "ScimGroupRole": {
         "description": "Members of the SCIM group named `group` (any case) get `role`.",
         "properties": {
@@ -8385,6 +8625,19 @@
             "description": "The request to put it under; `null` takes it out of its parent."
           }
         },
+        "type": "object"
+      },
+      "SetRoomRouting": {
+        "additionalProperties": false,
+        "properties": {
+          "routing": {
+            "description": "`false` turns routing off: nothing can be asked of a pool, and the routing sweep\nleaves the room's waiting requests alone.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "routing"
+        ],
         "type": "object"
       },
       "SetScimGroupRoles": {
@@ -9409,10 +9662,21 @@
             "type": "array"
           },
           "assignee": {
-            "$ref": "#/components/schemas/Principal"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Principal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who does it. Absent only while it waits in `pool` for an agent to be free."
           },
           "assignee_handle": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "blocked": {
             "description": "True while a blocker is still open or accepted: it is not ready to take.",
@@ -9545,6 +9809,17 @@
             ],
             "description": "The request this one is a sub-item of."
           },
+          "pool": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestPool"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The agent pool it was asked of, while routing looks after it."
+          },
           "progress": {
             "$ref": "#/components/schemas/Progress",
             "description": "How much of the checklist is done."
@@ -9642,8 +9917,6 @@
           "room",
           "requester",
           "requester_handle",
-          "assignee",
-          "assignee_handle",
           "title",
           "blocking",
           "status",
@@ -11657,6 +11930,130 @@
           }
         ],
         "summary": "`POST /agents/:id/stop`: the kill switch. The agent goes offline and authenticates\nnowhere until started again, and its runner, if any, is over.",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/v1/agents/{id}/tags": {
+      "get": {
+        "operationId": "getAgentTags",
+        "parameters": [
+          {
+            "description": "The agent.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AgentId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTags"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:read"
+            ]
+          }
+        ],
+        "summary": "`GET /agents/:id/tags`: the agent's tags. Its managers and the agent itself read them.",
+        "tags": [
+          "agents"
+        ]
+      },
+      "put": {
+        "operationId": "setAgentTags",
+        "parameters": [
+          {
+            "description": "The agent.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AgentId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentTags"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTags"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:write"
+            ]
+          }
+        ],
+        "summary": "`PUT /agents/:id/tags`: only its owner (or an org agent's owners and admins) replaces\nits tags.",
         "tags": [
           "agents"
         ]
@@ -17777,6 +18174,74 @@
         ]
       }
     },
+    "/v1/requests/{id}/pool": {
+      "put": {
+        "operationId": "assignRequestPool",
+        "parameters": [
+          {
+            "description": "The request.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignPool"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "requests:write"
+            ]
+          }
+        ],
+        "summary": "`PUT /requests/:id/pool`: ask an open, unclaimed request of one of its room's agent\npools instead of its assignee. Its requester or a moderator may. Routing gives it to a\nfree agent in the pool at once, or it waits there. 409 when the room has routing off.",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
     "/v1/requests/{id}/review": {
       "post": {
         "operationId": "reviewWork",
@@ -19143,6 +19608,389 @@
         "summary": "The body is a `MessageDraft` (schemas/message.schema.json); the room comes from the path.",
         "tags": [
           "messages"
+        ]
+      }
+    },
+    "/v1/rooms/{id}/pools": {
+      "get": {
+        "operationId": "listPools",
+        "parameters": [
+          {
+            "description": "The room.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RoomId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolList"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:read"
+            ]
+          }
+        ],
+        "summary": "`GET /rooms/:id/pools`: the room's agent pools, each with the agents in the room it\nroutes to and what they hold.",
+        "tags": [
+          "rooms"
+        ]
+      },
+      "post": {
+        "operationId": "createPool",
+        "parameters": [
+          {
+            "description": "The room.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RoomId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePool"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPool"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:write"
+            ]
+          }
+        ],
+        "summary": "`POST /rooms/:id/pools`: a moderator defines an agent pool, by tag or by listing agents.",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/v1/rooms/{id}/pools/{pool}": {
+      "delete": {
+        "operationId": "deletePool",
+        "parameters": [
+          {
+            "description": "The room.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RoomId"
+            }
+          },
+          {
+            "description": "The pool's `pool_` ID or name.",
+            "in": "path",
+            "name": "pool",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:write"
+            ]
+          }
+        ],
+        "summary": "`DELETE /rooms/:id/pools/:pool`: a moderator removes a pool no request waits in.\nRequests it routed keep their assignee.",
+        "tags": [
+          "rooms"
+        ]
+      },
+      "put": {
+        "operationId": "updatePool",
+        "parameters": [
+          {
+            "description": "The room.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RoomId"
+            }
+          },
+          {
+            "description": "The pool's `pool_` ID or name.",
+            "in": "path",
+            "name": "pool",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePool"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPool"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:write"
+            ]
+          }
+        ],
+        "summary": "`PUT /rooms/:id/pools/:pool`: a moderator replaces a pool's definition.",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/v1/rooms/{id}/routing": {
+      "get": {
+        "operationId": "getRoomRouting",
+        "parameters": [
+          {
+            "description": "The room.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RoomId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomRouting"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:read"
+            ]
+          }
+        ],
+        "summary": "`GET /rooms/:id/routing`: whether work asked of the room's agent pools is routed.",
+        "tags": [
+          "rooms"
+        ]
+      },
+      "put": {
+        "operationId": "setRoomRouting",
+        "parameters": [
+          {
+            "description": "The room.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RoomId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetRoomRouting"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomRouting"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "rooms:write"
+            ]
+          }
+        ],
+        "summary": "`PUT /rooms/:id/routing`: moderators turn routing on or off.",
+        "tags": [
+          "rooms"
         ]
       }
     },

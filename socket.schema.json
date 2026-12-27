@@ -2356,6 +2356,31 @@
       ],
       "type": "object"
     },
+    "RequestPool": {
+      "description": "The agent pool a request was asked of, as the request shows it.",
+      "properties": {
+        "id": {
+          "description": "`pool_...`.",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "route_expires_at": {
+          "description": "While the agent routing picked has yet to claim it: when routing moves on.",
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
     "RequestRelease": {
       "description": "The latest claim on a request that expired, until it is claimed again or changes\nhands. Its holder cannot finish it without claiming it again.",
       "properties": {
@@ -2474,10 +2499,21 @@
           "type": "array"
         },
         "assignee": {
-          "$ref": "#/$defs/Principal"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Principal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who does it. Absent only while it waits in `pool` for an agent to be free."
         },
         "assignee_handle": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "blocked": {
           "description": "True while a blocker is still open or accepted: it is not ready to take.",
@@ -2592,6 +2628,17 @@
           ],
           "description": "The request this one is a sub-item of."
         },
+        "pool": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequestPool"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The agent pool it was asked of, while routing looks after it."
+        },
         "progress": {
           "$ref": "#/$defs/Progress",
           "description": "How much of the checklist is done."
@@ -2689,8 +2736,6 @@
         "room",
         "requester",
         "requester_handle",
-        "assignee",
-        "assignee_handle",
         "title",
         "blocking",
         "status",
