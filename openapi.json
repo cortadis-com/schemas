@@ -4181,22 +4181,6 @@
         ],
         "type": "object"
       },
-      "FinishPasskeyAuthentication": {
-        "additionalProperties": false,
-        "properties": {
-          "challenge_id": {
-            "type": "string"
-          },
-          "credential": {
-            "description": "The browser's `PublicKeyCredential` from `navigator.credentials.get`."
-          }
-        },
-        "required": [
-          "challenge_id",
-          "credential"
-        ],
-        "type": "object"
-      },
       "FinishPasskeyRegistration": {
         "additionalProperties": false,
         "properties": {
@@ -7025,6 +7009,52 @@
         ],
         "type": "object"
       },
+      "RegisteredPasskey": {
+        "description": "A registered passkey. The first one turns two-factor sign-in on and comes with\nrecovery codes, shown this once.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "last_used_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "recovery_codes": {
+            "description": "Only with the first passkey: ten one-time codes that stand in for a passkey.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "transports": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "last_used_at",
+          "transports"
+        ],
+        "type": "object"
+      },
       "RenamePasskey": {
         "additionalProperties": false,
         "properties": {
@@ -8782,6 +8812,25 @@
           "created_by",
           "created_at",
           "last_used_at"
+        ],
+        "type": "object"
+      },
+      "SecondFactorRequired": {
+        "description": "A primary sign-in passed and the person has a passkey: no session yet. The pending\nsecond factor is in the `cortadis_second_factor` cookie.",
+        "properties": {
+          "expires_in": {
+            "description": "Seconds the second factor waits.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "second_factor_required": {
+            "description": "Always true: tells this answer from `SignedIn`.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "second_factor_required",
+          "expires_in"
         ],
         "type": "object"
       },
@@ -12955,7 +13004,7 @@
         ],
         "responses": {
           "303": {
-            "description": "To the web app, with the session cookie set; or back to sign-in with `?error=`.",
+            "description": "To the web app, with the session cookie set; to `/signin?step=second-factor` with the pending second factor's cookie when the person has a passkey; or back to sign-in with `?error=`.",
             "headers": {
               "Location": {
                 "schema": {
@@ -13169,83 +13218,15 @@
               }
             }
           },
-          "default": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/SecondFactorRequired"
                 }
               }
             },
-            "description": "An error: `{ \"error\": { code, message } }`."
-          }
-        },
-        "security": [
-          {}
-        ],
-        "summary": "`POST /auth/email/finish`: the correct code opens a session.",
-        "tags": [
-          "auth"
-        ]
-      }
-    },
-    "/v1/auth/passkey": {
-      "post": {
-        "operationId": "beginPasskeySignIn",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PasskeyCeremony"
-                }
-              }
-            },
-            "description": "OK."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error: `{ \"error\": { code, message } }`."
-          }
-        },
-        "security": [
-          {}
-        ],
-        "summary": "`POST /auth/passkey`: start discoverable passkey authentication.",
-        "tags": [
-          "auth"
-        ]
-      }
-    },
-    "/v1/auth/passkey/finish": {
-      "post": {
-        "operationId": "finishPasskeySignIn",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FinishPasskeyAuthentication"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SignedIn"
-                }
-              }
-            },
-            "description": "OK.",
+            "description": "Accepted.",
             "headers": {
               "Set-Cookie": {
                 "schema": {
@@ -13268,7 +13249,7 @@
         "security": [
           {}
         ],
-        "summary": "`POST /auth/passkey/finish`: verify the assertion and open a session.",
+        "summary": "`POST /auth/email/finish`: the correct code opens a session, or asks for the second\nfactor when the person has a passkey.",
         "tags": [
           "auth"
         ]
@@ -13384,7 +13365,7 @@
         ],
         "responses": {
           "303": {
-            "description": "To the web app, with the session cookie set; or back to sign-in with `?error=`.",
+            "description": "To the web app, with the session cookie set; to `/signin?step=second-factor` with the pending second factor's cookie when the person has a passkey; or back to sign-in with `?error=`.",
             "headers": {
               "Location": {
                 "schema": {
@@ -16757,7 +16738,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PasskeyView"
+                  "$ref": "#/components/schemas/RegisteredPasskey"
                 }
               }
             },
@@ -16809,7 +16790,7 @@
             "description": "An error: `{ \"error\": { code, message } }`."
           }
         },
-        "summary": "`DELETE /passkeys/{id}`: remove a passkey, unless it is the only remaining sign-in method.",
+        "summary": "`DELETE /passkeys/{id}`: remove a passkey. Removing the last one turns two-factor\nsign-in off and drops the recovery codes.",
         "tags": [
           "passkeys"
         ]

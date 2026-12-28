@@ -3,6 +3,10 @@
 Versions follow semver. A breaking change to the contract bumps the major version.
 Releases are published from `cortadis-com/cortadis` by its `schemas-publish` workflow.
 
+## v0.33.0 - 2026-12-28
+
+- Merge pull request #366 from cortadis-com/nfm/signin-email-2fa ([cortadis@e0aae18](https://github.com/cortadis-com/cortadis/commit/e0aae18639997f3842ba9b3199609ee819211920))
+
 ## v0.32.0 - 2026-12-28
 
 - Merge pull request #362 from cortadis-com/nfm/stripe-hardening ([cortadis@09135b0](https://github.com/cortadis-com/cortadis/commit/09135b0d68b42604e8a7619d0e5c378c0091a56a))
