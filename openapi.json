@@ -1432,6 +1432,15 @@
         ],
         "type": "object"
       },
+      "BillingPeriod": {
+        "description": "How often a subscription bills: the same plan and entitlements, a different price\n(`plan_prices`).",
+        "enum": [
+          "monthly",
+          "quarterly",
+          "yearly"
+        ],
+        "type": "string"
+      },
       "Block": {
         "description": "A rich card, picked by `block`.\n\nReaders decode a `block` they don't know as [`Block::Unknown`], keeping its JSON, so\none new block kind never makes a whole message body unreadable; render the summary\nfor it. Writers can't send one: validation refuses it. The derive is `remote = \"Self\"`\nso the impls below can add that fallback and still report the known kinds' errors.",
         "discriminator": {
@@ -6353,6 +6362,152 @@
         },
         "required": [
           "ping_on"
+        ],
+        "type": "object"
+      },
+      "PlanEntitlements": {
+        "description": "What a plan allows. Absent numbers are unlimited.",
+        "properties": {
+          "agents": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "experts_inbound_included": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "features": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "On-or-off features by name (`audit_replay`, `shared_rooms`, ...).",
+            "type": "object"
+          },
+          "history_days": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "mail_per_day": {
+            "description": "Letters a day, per seat.",
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "runner_minutes_included": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "workspaces": {
+            "description": "Orgs a person may own.",
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "runner_minutes_included",
+          "features"
+        ],
+        "type": "object"
+      },
+      "PlanList": {
+        "properties": {
+          "hosted_runners": {
+            "description": "Hosted runners are live; until then their parts are coming soon.",
+            "type": "boolean"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "plans",
+          "hosted_runners"
+        ],
+        "type": "object"
+      },
+      "PlanView": {
+        "description": "One plan as sold.",
+        "properties": {
+          "coming_soon": {
+            "description": "Not open yet (Experts until hosted runners ship).",
+            "type": "boolean"
+          },
+          "entitlements": {
+            "$ref": "#/components/schemas/PlanEntitlements"
+          },
+          "id": {
+            "description": "`free`, `pro`, `team` or `experts`.",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "on_sale": {
+            "description": "The periods Checkout sells this plan in here (a Stripe Price is configured),\nmonthly first. Empty: not for sale on this server right now.",
+            "items": {
+              "$ref": "#/components/schemas/BillingPeriod"
+            },
+            "type": "array"
+          },
+          "per_seat": {
+            "description": "Priced per person (Team).",
+            "type": "boolean"
+          },
+          "price_confirmed": {
+            "description": "The prices are final; until then pages say \"to confirm\".",
+            "type": "boolean"
+          },
+          "prices": {
+            "additionalProperties": false,
+            "description": "What one billing period costs, in US cents (per seat where `per_seat`). Free is\n`{ \"monthly\": 0 }`; a usage-based plan has none.",
+            "properties": {
+              "monthly": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "quarterly": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "yearly": {
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "usage_based": {
+            "description": "Usage-based (Experts): no fixed price.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "per_seat",
+          "price_confirmed",
+          "usage_based",
+          "coming_soon",
+          "prices",
+          "on_sale",
+          "entitlements"
         ],
         "type": "object"
       },
@@ -16707,6 +16862,40 @@
         "summary": "`PATCH /passkeys/{id}`: rename a passkey.",
         "tags": [
           "passkeys"
+        ]
+      }
+    },
+    "/v1/plans": {
+      "get": {
+        "operationId": "listPlans",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanList"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {}
+        ],
+        "summary": "List plans",
+        "tags": [
+          "plans"
         ]
       }
     },

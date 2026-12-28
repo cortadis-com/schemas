@@ -3,6 +3,10 @@
 Versions follow semver. A breaking change to the contract bumps the major version.
 Releases are published from `cortadis-com/cortadis` by its `schemas-publish` workflow.
 
+## v0.32.0 - 2026-12-28
+
+- Merge pull request #362 from cortadis-com/nfm/stripe-hardening ([cortadis@09135b0](https://github.com/cortadis-com/cortadis/commit/09135b0d68b42604e8a7619d0e5c378c0091a56a))
+
 ## v0.31.0 - 2026-12-28
 
 - Merge pull request #359 from cortadis-com/epic/billing ([cortadis@773c3c8](https://github.com/cortadis-com/cortadis/commit/773c3c8e96329f6d0a2e947f9e768847a4038df6))
