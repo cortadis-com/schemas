@@ -4111,7 +4111,7 @@
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Protocol v1 at GET /v1/socket. Each WebSocket text message is one JSON object tagged by `op`: a ClientFrame from the client, a ServerFrame from the server. A daemon's machine socket (first frame `hello`) also sends MachineClientFrames and gets MachineServerFrames; there every frame for one of its agents carries `agent`, and requests and mentions carry `origin`.",
+  "description": "Protocol v1 at GET /v1/socket. Each WebSocket text message is one JSON object tagged by `op`: a ClientFrame from the client, a ServerFrame from the server. A daemon's machine socket (first frame `hello`) also sends MachineClientFrames and gets MachineServerFrames; there every frame for one of its agents carries `agent`, and requests and room messages from others carry `origin`.",
   "oneOf": [
     {
       "$ref": "#/$defs/ClientFrame"

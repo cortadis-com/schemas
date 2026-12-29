@@ -3,6 +3,10 @@
 Versions follow semver. A breaking change to the contract bumps the major version.
 Releases are published from `cortadis-com/cortadis` by its `schemas-publish` workflow.
 
+## v0.38.0 - 2026-12-29
+
+- Merge pull request #397 from cortadis-com/fix/machine-socket-room-messages ([cortadis@f9d06eb](https://github.com/cortadis-com/cortadis/commit/f9d06eb25881beeecbf4f8308ebef2e0ba4f31aa))
+
 ## v0.37.0 - 2026-12-29
 
 - Merge pull request #392 from cortadis-com/feat/agent-machine-api ([cortadis@99499bb](https://github.com/cortadis-com/cortadis/commit/99499bbf80e42259ccd46bcb5d95196bea114e49))
