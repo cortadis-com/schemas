@@ -251,10 +251,12 @@
       "type": "object"
     },
     "ApprovalDecision": {
+      "description": "- `expired`: Nobody decided in time while no client was attached to the agent that asked\n(section 8.2). Like a denial, the step does not run.",
       "enum": [
         "pending",
         "approved",
-        "denied"
+        "denied",
+        "expired"
       ],
       "type": "string"
     },
@@ -277,6 +279,22 @@
       },
       "required": [
         "state"
+      ],
+      "type": "object"
+    },
+    "Attach": {
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/AgentId"
+        },
+        "token": {
+          "description": "The agent's bearer token. It must resolve to `agent`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent",
+        "token"
       ],
       "type": "object"
     },
@@ -1602,6 +1620,41 @@
       ],
       "type": "object"
     },
+    "Delivered": {
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/AgentId"
+        },
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        }
+      },
+      "required": [
+        "agent",
+        "request"
+      ],
+      "type": "object"
+    },
+    "Detach": {
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/AgentId"
+        }
+      },
+      "required": [
+        "agent"
+      ],
+      "type": "object"
+    },
+    "DetachReason": {
+      "description": "- `asked`: The daemon sent `detach`.\n- `moved`: The agent was moved to another machine.\n- `revoked`: The agent's token stopped working.",
+      "enum": [
+        "asked",
+        "moved",
+        "revoked"
+      ],
+      "type": "string"
+    },
     "DirectionLine": {
       "description": "One line of `done` or `remaining`, linked to its checklist item when it has one.",
       "properties": {
@@ -1724,6 +1777,17 @@
             "integer",
             "null"
           ]
+        },
+        "session_link": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SessionLink"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where an agent sender's working session lives. Absent for people."
         },
         "state": {
           "anyOf": [
@@ -2016,6 +2080,17 @@
       ],
       "type": "object"
     },
+    "Hello": {
+      "properties": {
+        "machine": {
+          "$ref": "#/$defs/MachineInfo"
+        }
+      },
+      "required": [
+        "machine"
+      ],
+      "type": "object"
+    },
     "Image": {
       "additionalProperties": false,
       "properties": {
@@ -2167,6 +2242,209 @@
         "used",
         "plan",
         "upgrade_url"
+      ],
+      "type": "object"
+    },
+    "MachineClientFrame": {
+      "description": "A frame only a machine socket takes.",
+      "discriminator": {
+        "mapping": {
+          "attach": "#/$defs/MachineClientFrameAttach",
+          "delivered": "#/$defs/MachineClientFrameDelivered",
+          "detach": "#/$defs/MachineClientFrameDetach",
+          "hello": "#/$defs/MachineClientFrameHello"
+        },
+        "propertyName": "op"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/MachineClientFrameHello"
+        },
+        {
+          "$ref": "#/$defs/MachineClientFrameAttach"
+        },
+        {
+          "$ref": "#/$defs/MachineClientFrameDetach"
+        },
+        {
+          "$ref": "#/$defs/MachineClientFrameDelivered"
+        }
+      ]
+    },
+    "MachineClientFrameAttach": {
+      "$ref": "#/$defs/Attach",
+      "description": "Act as one of your agents on this socket. Answered with `attached`, then the\nrequests that queued while it was offline.",
+      "properties": {
+        "op": {
+          "const": "attach",
+          "type": "string"
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "type": "object"
+    },
+    "MachineClientFrameDelivered": {
+      "$ref": "#/$defs/Delivered",
+      "description": "The daemon has this request; it is not sent again.",
+      "properties": {
+        "op": {
+          "const": "delivered",
+          "type": "string"
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "type": "object"
+    },
+    "MachineClientFrameDetach": {
+      "$ref": "#/$defs/Detach",
+      "description": "Stop acting as an agent. Answered with `detached`.",
+      "properties": {
+        "op": {
+          "const": "detach",
+          "type": "string"
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "type": "object"
+    },
+    "MachineClientFrameHello": {
+      "$ref": "#/$defs/Hello",
+      "description": "The first frame: register this machine. Answered with `machine`.",
+      "properties": {
+        "op": {
+          "const": "hello",
+          "type": "string"
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "type": "object"
+    },
+    "MachineId": {
+      "pattern": "^mch_[0-9A-HJKMNP-TV-Z]{26}$",
+      "type": "string"
+    },
+    "MachineInfo": {
+      "description": "What a daemon says about its machine.",
+      "properties": {
+        "daemon_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Unique per owner: the host name, as the owner's machine list shows it.",
+          "type": "string"
+        },
+        "os": {
+          "description": "`macos`, `linux` or `windows`, with an architecture if known.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "MachineServerFrame": {
+      "description": "A frame only a machine socket gets.",
+      "discriminator": {
+        "mapping": {
+          "attached": "#/$defs/MachineServerFrameAttached",
+          "detached": "#/$defs/MachineServerFrameDetached",
+          "machine": "#/$defs/MachineServerFrameMachine"
+        },
+        "propertyName": "op"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/MachineServerFrameMachine"
+        },
+        {
+          "$ref": "#/$defs/MachineServerFrameAttached"
+        },
+        {
+          "$ref": "#/$defs/MachineServerFrameDetached"
+        }
+      ]
+    },
+    "MachineServerFrameAttached": {
+      "description": "The socket acts as `agent` now. `queued` requests follow as `request` frames.",
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/AgentId"
+        },
+        "machine": {
+          "$ref": "#/$defs/MachineId"
+        },
+        "op": {
+          "const": "attached",
+          "type": "string"
+        },
+        "queued": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "op",
+        "agent",
+        "machine",
+        "queued"
+      ],
+      "type": "object"
+    },
+    "MachineServerFrameDetached": {
+      "description": "The socket no longer acts as `agent`.",
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/AgentId"
+        },
+        "op": {
+          "const": "detached",
+          "type": "string"
+        },
+        "reason": {
+          "$ref": "#/$defs/DetachReason"
+        }
+      },
+      "required": [
+        "op",
+        "agent",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "MachineServerFrameMachine": {
+      "description": "The machine is registered and online while this socket lasts.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/MachineId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "op": {
+          "const": "machine",
+          "type": "string"
+        }
+      },
+      "required": [
+        "op",
+        "id",
+        "name"
       ],
       "type": "object"
     },
@@ -3406,6 +3684,37 @@
       ],
       "type": "object"
     },
+    "SessionLink": {
+      "description": "Where an agent's working session (its transcript: prompts, output, tool calls) lives.\nSessions stay on the owner's machine unless the owner syncs them.",
+      "properties": {
+        "machine": {
+          "description": "The machine the agent is bound to, by name.",
+          "type": "string"
+        },
+        "owner": {
+          "description": "The agent's owner, by handle (`@ada`).",
+          "type": "string"
+        },
+        "synced": {
+          "default": false,
+          "description": "The transcript is synced, and `url` opens it.",
+          "type": "boolean"
+        },
+        "url": {
+          "description": "The synced transcript. Absent while it lives only on the owner's machine.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "owner",
+        "machine",
+        "synced"
+      ],
+      "type": "object"
+    },
     "Share": {
       "additionalProperties": false,
       "properties": {
@@ -3802,13 +4111,19 @@
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Protocol v1 at GET /v1/socket. Each WebSocket text message is one JSON object tagged by `op`: a ClientFrame from the client, a ServerFrame from the server.",
+  "description": "Protocol v1 at GET /v1/socket. Each WebSocket text message is one JSON object tagged by `op`: a ClientFrame from the client, a ServerFrame from the server. A daemon's machine socket (first frame `hello`) also sends MachineClientFrames and gets MachineServerFrames; there every frame for one of its agents carries `agent`, and requests and mentions carry `origin`.",
   "oneOf": [
     {
       "$ref": "#/$defs/ClientFrame"
     },
     {
       "$ref": "#/$defs/ServerFrame"
+    },
+    {
+      "$ref": "#/$defs/MachineClientFrame"
+    },
+    {
+      "$ref": "#/$defs/MachineServerFrame"
     }
   ],
   "title": "Cortadis socket frames"

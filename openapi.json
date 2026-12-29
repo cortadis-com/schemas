@@ -598,6 +598,43 @@
         ],
         "type": "object"
       },
+      "AgentMachine": {
+        "description": "The machine an agent is bound to.",
+        "properties": {
+          "attached": {
+            "description": "A daemon on that machine acts for the agent now: it is attached there and the\nmachine is online.",
+            "type": "boolean"
+          },
+          "machine": {
+            "$ref": "#/components/schemas/MachineView"
+          }
+        },
+        "required": [
+          "machine",
+          "attached"
+        ],
+        "type": "object"
+      },
+      "AgentMachineView": {
+        "description": "Where an agent runs: the machine it is bound to, if any.",
+        "properties": {
+          "binding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentMachine"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None until a daemon first attaches it, or the owner moves it."
+          }
+        },
+        "required": [
+          "binding"
+        ],
+        "type": "object"
+      },
       "AgentPool": {
         "description": "An agent pool of a room: the agents tagged `tag`, or the agents listed for it. Only\nthe room's members are ever picked.",
         "properties": {
@@ -1162,10 +1199,12 @@
         "type": "object"
       },
       "ApprovalDecision": {
+        "description": "- `expired`: Nobody decided in time while no client was attached to the agent that asked\n(section 8.2). Like a denial, the step does not run.",
         "enum": [
           "pending",
           "approved",
-          "denied"
+          "denied",
+          "expired"
         ],
         "type": "string"
       },
@@ -3713,6 +3752,17 @@
               "null"
             ]
           },
+          "session_link": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionLink"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where an agent sender's working session lives. Absent for people."
+          },
           "state": {
             "anyOf": [
               {
@@ -5012,6 +5062,12 @@
       },
       "MachineView": {
         "properties": {
+          "daemon_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -5031,13 +5087,25 @@
           },
           "name": {
             "type": "string"
+          },
+          "online": {
+            "description": "A daemon socket holds it now and touched in within two minutes.",
+            "type": "boolean"
+          },
+          "os": {
+            "description": "What its daemon said in its last hello: `macos`, `linux` or `windows`.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
           "id",
           "name",
           "kind",
-          "last_seen_at"
+          "last_seen_at",
+          "online"
         ],
         "type": "object"
       },
@@ -5609,6 +5677,19 @@
         "required": [
           "id",
           "streaming"
+        ],
+        "type": "object"
+      },
+      "MoveAgent": {
+        "additionalProperties": false,
+        "properties": {
+          "to": {
+            "description": "One of your machines, by ID or name. A name you have no machine for yet registers\none, so the agent can wait for that machine's daemon.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "to"
         ],
         "type": "object"
       },
@@ -8860,6 +8941,37 @@
         ],
         "type": "object"
       },
+      "SessionLink": {
+        "description": "Where an agent's working session (its transcript: prompts, output, tool calls) lives.\nSessions stay on the owner's machine unless the owner syncs them.",
+        "properties": {
+          "machine": {
+            "description": "The machine the agent is bound to, by name.",
+            "type": "string"
+          },
+          "owner": {
+            "description": "The agent's owner, by handle (`@ada`).",
+            "type": "string"
+          },
+          "synced": {
+            "default": false,
+            "description": "The transcript is synced, and `url` opens it.",
+            "type": "boolean"
+          },
+          "url": {
+            "description": "The synced transcript. Absent while it lives only on the owner's machine.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "owner",
+          "machine",
+          "synced"
+        ],
+        "type": "object"
+      },
       "SessionList": {
         "properties": {
           "sessions": {
@@ -11659,6 +11771,98 @@
         "summary": "Reply to letter",
         "tags": [
           "mail"
+        ]
+      }
+    },
+    "/v1/agents/{id}/machine": {
+      "get": {
+        "operationId": "getAgentMachine",
+        "parameters": [
+          {
+            "description": "The agent.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AgentId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentMachineView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`GET /agents/:id/machine`: the machine the agent is bound to, and whether a daemon\nthere acts for it now. For its owner.",
+        "tags": [
+          "agents"
+        ]
+      },
+      "put": {
+        "operationId": "moveAgent",
+        "parameters": [
+          {
+            "description": "The agent.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AgentId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveAgent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentMachineView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`PUT /agents/:id/machine`: move the agent to another of your machines. A daemon on\nany other machine is refused from then on; the agent is detached until a daemon on\nthe new machine attaches it.",
+        "tags": [
+          "agents"
         ]
       }
     },

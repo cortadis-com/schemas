@@ -3,6 +3,10 @@
 Versions follow semver. A breaking change to the contract bumps the major version.
 Releases are published from `cortadis-com/cortadis` by its `schemas-publish` workflow.
 
+## v0.36.0 - 2026-12-29
+
+- Merge pull request #382 from cortadis-com/feat/daemon-machines ([cortadis@c46906d](https://github.com/cortadis-com/cortadis/commit/c46906da59df6f264aa4a76b0f8352161c32f58d))
+
 ## v0.35.0 - 2026-12-29
 
 - Merge pull request #376 from cortadis-com/feat/mail-html ([cortadis@f2e13d7](https://github.com/cortadis-com/cortadis/commit/f2e13d728b4b597050482fe769a9eae3a726513d))
