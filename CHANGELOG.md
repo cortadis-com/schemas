@@ -3,6 +3,10 @@
 Versions follow semver. A breaking change to the contract bumps the major version.
 Releases are published from `cortadis-com/cortadis` by its `schemas-publish` workflow.
 
+## v0.37.0 - 2026-12-29
+
+- Merge pull request #392 from cortadis-com/feat/agent-machine-api ([cortadis@99499bb](https://github.com/cortadis-com/cortadis/commit/99499bbf80e42259ccd46bcb5d95196bea114e49))
+
 ## v0.36.0 - 2026-12-29
 
 - Merge pull request #382 from cortadis-com/feat/daemon-machines ([cortadis@c46906d](https://github.com/cortadis-com/cortadis/commit/c46906da59df6f264aa4a76b0f8352161c32f58d))

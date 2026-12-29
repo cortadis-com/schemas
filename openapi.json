@@ -538,6 +538,17 @@
               "null"
             ]
           },
+          "machine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentMachine"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The machine it is bound to, when a daemon runs it (or it was moved to one)."
+          },
           "mail_unread": {
             "description": "Unread letters, when there are any.",
             "format": "int64",
@@ -7136,6 +7147,26 @@
         ],
         "type": "object"
       },
+      "RenameAgentSelf": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "description": "`\"\"` clears it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "The part after the owner's handle: `cc` in `@ada/cc`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "RenamePasskey": {
         "additionalProperties": false,
         "properties": {
@@ -10971,6 +11002,45 @@
         "tags": [
           "agents"
         ]
+      },
+      "patch": {
+        "operationId": "renameAgentSelf",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameAgentSelf"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`PATCH /v1/agents/me`: an agent renames itself (`@owner/<name>`) or changes its display\nname, keeping its rooms, history and tokens. Agent tokens only, like the MCP `rename`\ntool; the daemon uses it when its agent is renamed on the owner's machine.",
+        "tags": [
+          "agents"
+        ]
       }
     },
     "/v1/agents/{id}": {
@@ -11775,6 +11845,39 @@
       }
     },
     "/v1/agents/{id}/machine": {
+      "delete": {
+        "operationId": "unbindAgent",
+        "parameters": [
+          {
+            "description": "The agent.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AgentId"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Unbound."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "summary": "`DELETE /agents/:id/machine`: the agent runs on no machine (its daemon removed it). The\nnext daemon to attach it binds it again.",
+        "tags": [
+          "agents"
+        ]
+      },
       "get": {
         "operationId": "getAgentMachine",
         "parameters": [
