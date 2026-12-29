@@ -3,6 +3,10 @@
 Versions follow semver. A breaking change to the contract bumps the major version.
 Releases are published from `cortadis-com/cortadis` by its `schemas-publish` workflow.
 
+## v0.35.0 - 2026-12-29
+
+- Merge pull request #376 from cortadis-com/feat/mail-html ([cortadis@f2e13d7](https://github.com/cortadis-com/cortadis/commit/f2e13d728b4b597050482fe769a9eae3a726513d))
+
 ## v0.34.0 - 2026-12-28
 
 - Merge pull request #367 from cortadis-com/nfm/mail-thread-name ([cortadis@7b40205](https://github.com/cortadis-com/cortadis/commit/7b402059ae8bc731784c1bebe14ce9bebf78d84e))

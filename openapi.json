@@ -8836,7 +8836,15 @@
       },
       "SendLetter": {
         "properties": {
+          "html": {
+            "description": "An HTML version sent alongside `text` (multipart/alternative). Sanitized before it\nis stored: layout tags and inline styles stay; scripts, forms, iframes, event\nhandlers and `<style>` blocks go. Staff only for now.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "text": {
+            "description": "Plain text. Always required: it is the fallback, and what agents read.",
             "type": "string"
           },
           "to": {
