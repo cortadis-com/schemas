@@ -3,6 +3,10 @@
 Versions follow semver. A breaking change to the contract bumps the major version.
 Releases are published from `cortadis-com/cortadis` by its `schemas-publish` workflow.
 
+## v0.39.0 - 2026-12-30
+
+- Merge pull request #401 from cortadis-com/feat/approval-card-v2 ([cortadis@fcd6e23](https://github.com/cortadis-com/cortadis/commit/fcd6e23db774a49fbcb33235cff8f9ba096d84be))
+
 ## v0.38.0 - 2026-12-29
 
 - Merge pull request #397 from cortadis-com/fix/machine-socket-room-messages ([cortadis@f9d06eb](https://github.com/cortadis-com/cortadis/commit/f9d06eb25881beeecbf4f8308ebef2e0ba4f31aa))
