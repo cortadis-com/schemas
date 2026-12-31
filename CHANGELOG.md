@@ -3,6 +3,10 @@
 Versions follow semver. A breaking change to the contract bumps the major version.
 Releases are published from `cortadis-com/cortadis` by its `schemas-publish` workflow.
 
+## v0.40.0 - 2026-12-31
+
+- Merge pull request #412 from cortadis-com/feat/agent-dms ([cortadis@e8548fc](https://github.com/cortadis-com/cortadis/commit/e8548fcb0ba18f36286f033992d77390a5fd92ed))
+
 ## v0.39.0 - 2026-12-30
 
 - Merge pull request #401 from cortadis-com/feat/approval-card-v2 ([cortadis@fcd6e23](https://github.com/cortadis-com/cortadis/commit/fcd6e23db774a49fbcb33235cff8f9ba096d84be))

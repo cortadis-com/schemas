@@ -8409,6 +8409,17 @@
             "description": "An archived org room: off the org's room list, and no one new can join it.",
             "type": "boolean"
           },
+          "direct_agent_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The agent this room is a direct chat with, if it is one."
+          },
           "id": {
             "$ref": "#/components/schemas/RoomId"
           },
@@ -8510,6 +8521,17 @@
       },
       "RoomSummary": {
         "properties": {
+          "direct_agent_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The agent this room is a direct chat with, if it is one."
+          },
           "id": {
             "$ref": "#/components/schemas/RoomId"
           },
@@ -8578,6 +8600,17 @@
           "archived": {
             "description": "An archived org room: off the org's room list, and no one new can join it.",
             "type": "boolean"
+          },
+          "direct_agent_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The agent this room is a direct chat with, if it is one."
           },
           "id": {
             "$ref": "#/components/schemas/RoomId"
@@ -11477,6 +11510,64 @@
           }
         ],
         "summary": "`GET /v1/agents/:id/decisions`: allows and denies, newest first. Owner only.",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/v1/agents/{id}/direct": {
+      "post": {
+        "operationId": "directAgentRoom",
+        "parameters": [
+          {
+            "description": "The agent.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AgentId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              }
+            },
+            "description": "OK."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error: `{ \"error\": { code, message } }`."
+          }
+        },
+        "security": [
+          {
+            "sessionToken": []
+          },
+          {
+            "agentToken": []
+          },
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": [
+              "agents:write"
+            ]
+          }
+        ],
+        "summary": "`POST /agents/:id/direct`: the caller's direct room with this agent, made the first\ntime either side is asked for it. Idempotent: later calls return the same room.",
         "tags": [
           "agents"
         ]
